@@ -213,12 +213,27 @@ It expires in 5 minutes. If you did not request this, you can ignore this email.
     logLabel: "Password reset OTP"
   });
 
-const isWhatsAppConfigured = () =>
+const isMetaWhatsAppConfigured = () =>
+  Boolean(
+    String(process.env.META_WA_TOKEN || "").trim() &&
+    String(process.env.META_WA_PHONE_NUMBER_ID || "").trim()
+  );
+
+const isTwilioWhatsAppConfigured = () =>
   Boolean(
     process.env.TWILIO_ACCOUNT_SID &&
     process.env.TWILIO_AUTH_TOKEN &&
     process.env.TWILIO_WHATSAPP_FROM
   );
+
+const isWhatsAppConfigured = () =>
+  isMetaWhatsAppConfigured() || isTwilioWhatsAppConfigured();
+
+const whatsAppProvider = () => {
+  if (isMetaWhatsAppConfigured()) return "meta";
+  if (isTwilioWhatsAppConfigured()) return "twilio";
+  return "none";
+};
 
 const normalizePhoneKey = (input) => {
   const e164 = normalizeIndianPhoneToE164(input);
@@ -254,14 +269,70 @@ const formatRequestStamp = (iso) => {
   }
 };
 
+const metaWaDigits = (toE164) => String(toE164 || "").replace(/\D/g, "");
+
+const sendMetaWhatsApp = async ({ toE164, body, template }) => {
+  const token = String(process.env.META_WA_TOKEN || "").trim();
+  const phoneNumberId = String(process.env.META_WA_PHONE_NUMBER_ID || "").trim();
+  if (!token || !phoneNumberId) {
+    throw new Error("Meta WhatsApp is not configured.");
+  }
+
+  const payload = template
+    ? {
+        messaging_product: "whatsapp",
+        to: metaWaDigits(toE164),
+        type: "template",
+        template
+      }
+    : {
+        messaging_product: "whatsapp",
+        to: metaWaDigits(toE164),
+        type: "text",
+        text: { preview_url: false, body }
+      };
+
+  const response = await fetch(
+    `https://graph.facebook.com/v22.0/${phoneNumberId}/messages`,
+    {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${token}`,
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify(payload)
+    }
+  );
+
+  const result = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    const message =
+      result?.error?.message || "Failed to deliver WhatsApp message.";
+    console.error("META WHATSAPP ERROR:", response.status, message);
+    throw new Error(message);
+  }
+
+  console.log(
+    "META WHATSAPP SENT:",
+    result.messages?.[0]?.id || "ok",
+    "to",
+    metaWaDigits(toE164)
+  );
+  return { delivered: true, dev: false, provider: "meta" };
+};
+
 const sendWhatsAppMessage = async ({ toE164, body }) => {
+  if (isMetaWhatsAppConfigured()) {
+    return sendMetaWhatsApp({ toE164, body });
+  }
+
   const accountSid = process.env.TWILIO_ACCOUNT_SID;
   const authToken = process.env.TWILIO_AUTH_TOKEN;
   const from = process.env.TWILIO_WHATSAPP_FROM;
 
   if (!accountSid || !authToken || !from) {
     console.log(`[DEV] WhatsApp to ${toE164}: ${body}`);
-    return { delivered: false, dev: true };
+    return { delivered: false, dev: true, provider: "none" };
   }
 
   const url = `https://api.twilio.com/2010-04-01/Accounts/${accountSid}/Messages.json`;
@@ -294,14 +365,33 @@ const sendWhatsAppMessage = async ({ toE164, body }) => {
     "to",
     toE164
   );
-  return { delivered: true, dev: false };
+  return { delivered: true, dev: false, provider: "twilio" };
 };
 
-const sendWhatsAppOtp = async ({ toE164, code }) =>
-  sendWhatsAppMessage({
+const sendWhatsAppOtp = async ({ toE164, code }) => {
+  const templateName = String(process.env.META_WA_OTP_TEMPLATE || "").trim();
+  if (isMetaWhatsAppConfigured() && templateName) {
+    const lang = String(process.env.META_WA_OTP_TEMPLATE_LANG || "en_US").trim();
+    return sendMetaWhatsApp({
+      toE164,
+      template: {
+        name: templateName,
+        language: { code: lang },
+        components: [
+          {
+            type: "body",
+            parameters: [{ type: "text", text: String(code) }]
+          }
+        ]
+      }
+    });
+  }
+
+  return sendWhatsAppMessage({
     toE164,
     body: `Saathi login code: ${code}\n(Valid for 5 minutes)`
   });
+};
 
 const notifyWhatsAppSafe = async (toPhone, body) => {
   const toE164 = normalizeIndianPhoneToE164(toPhone) || normalizePhoneKey(toPhone);
@@ -1313,8 +1403,10 @@ const crisisWords = [
 app.get("/whatsapp/status", (req, res) => {
   res.json({
     configured: isWhatsAppConfigured(),
+    provider: whatsAppProvider(),
     metaWebhook:
-      Boolean(String(process.env.META_WA_VERIFY_TOKEN || "").trim())
+      Boolean(String(process.env.META_WA_VERIFY_TOKEN || "").trim()),
+    metaSend: isMetaWhatsAppConfigured()
   });
 });
 
@@ -1455,24 +1547,26 @@ app.post("/auth/whatsapp/request-otp", async (req, res) => {
         code
       });
     } catch (sendError) {
-      // Twilio failed (sandbox not joined, wrong number, etc.) — still allow login in dev
-      console.error("TWILIO OTP FAILED:", sendError.message);
+      console.error("WHATSAPP OTP FAILED:", sendError.message);
       console.log(`[DEV FALLBACK] WhatsApp OTP for ${phoneE164}: ${code}`);
       return res.json({
         ok: true,
         dev: true,
         twilioFailed: true,
         message:
-          "WhatsApp could not send (check Twilio sandbox). OTP is printed in your backend terminal."
+          "WhatsApp could not send. OTP is printed in your backend terminal."
       });
     }
 
+    const provider = result.provider || whatsAppProvider();
     res.json({
       ok: true,
       dev: result.dev,
       message: result.dev
         ? "Dev mode: OTP is printed in backend terminal logs."
-        : "OTP sent via Twilio. If you do not see it, join the Twilio WhatsApp sandbox from your phone first (Twilio Console → Messaging → Try WhatsApp)."
+        : provider === "meta"
+          ? "OTP sent on WhatsApp."
+          : "OTP sent via Twilio. If you do not see it, join the Twilio WhatsApp sandbox from your phone first (Twilio Console → Messaging → Try WhatsApp)."
     });
   } catch (error) {
     console.error("WHATSAPP OTP REQUEST ERROR:", error);
