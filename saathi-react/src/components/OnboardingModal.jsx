@@ -1,4 +1,5 @@
 import {
+  AGE_OPTIONS,
   AI_NAME_PRESETS,
   GENDER_OPTIONS,
   LANGUAGE_OPTIONS
@@ -9,10 +10,12 @@ export default function OnboardingModal({
   aiNameDraft,
   customAiName,
   userGender,
+  userAge,
   userLanguage,
   onAiNameDraftChange,
   onCustomAiNameChange,
   onGenderChange,
+  onAgeChange,
   onLanguageChange,
   onSave,
   onSkip
@@ -78,9 +81,25 @@ export default function OnboardingModal({
               {opt.label}
             </Chip>
           ))}
+          </ChipRow>
+      </div>
+
+      <div className="pref-block">
+        <span className="pref-label">Your age</span>
+        <ChipRow>
+          {AGE_OPTIONS.map(opt => (
+            <Chip
+              key={opt.value}
+              active={userAge === opt.value}
+              onClick={() => onAgeChange(opt.value)}
+            >
+              {opt.label}
+            </Chip>
+          ))}
         </ChipRow>
         <span className="pref-hint">
-          Helps us phrase things correctly (e.g. karti / karta).
+          So Saathi talks to you at the right level — soft for kids, friendly for
+          young adults, respectful for elders.
         </span>
       </div>
 

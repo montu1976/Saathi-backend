@@ -1,11 +1,11 @@
 :root {
   font-family: "Nunito", system-ui, sans-serif;
-  color: #f5f0e8;
-  background: #0d2818;
+  color: #1c2433;
+  background: #f4f3ef;
 }
 
 * { box-sizing: border-box; }
 
-body { margin: 0; min-height: 100svh; background: #0d2818; }
+body { margin: 0; min-height: 100svh; background: #f4f3ef; }
 
 #root { min-height: 100svh; }

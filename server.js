@@ -2044,6 +2044,122 @@ app.post("/auth/logout", authMiddleware, (req, res) => {
   res.json({ ok: true });
 });
 
+const deleteUserAccount = async (userId) => {
+  const index = users.findIndex(item => item.id === userId);
+  if (index === -1) return false;
+  const user = users[index];
+
+  users.splice(index, 1);
+  for (const [token, session] of sessions.entries()) {
+    if (session.id === userId) sessions.delete(token);
+  }
+
+  const hadChats = Object.prototype.hasOwnProperty.call(
+    chatSessionsByUserId,
+    userId
+  );
+  if (hadChats) delete chatSessionsByUserId[userId];
+
+  const hadPush = Object.prototype.hasOwnProperty.call(
+    pushSubscriptionsByUserId,
+    userId
+  );
+  if (hadPush) delete pushSubscriptionsByUserId[userId];
+
+  const actorKey = makeActorKey("user", userId);
+  const hadPeerSettings = Object.prototype.hasOwnProperty.call(
+    peerSettingsByActor,
+    actorKey
+  );
+  if (hadPeerSettings) delete peerSettingsByActor[actorKey];
+  onlinePeers.delete(actorKey);
+
+  const peerBefore = peerSessions.length;
+  peerSessions = peerSessions.filter(session => {
+    const involved = [session.participantA, session.participantB].some(
+      participant => participant?.type === "user" && participant?.id === userId
+    );
+    return !involved;
+  });
+
+  let supportChanged = false;
+  const keptSupport = [];
+  for (const item of supportRequests) {
+    if (item.requesterType === "user" && item.requesterId === userId) {
+      supportChanged = true;
+      continue;
+    }
+    const messages = Array.isArray(item.messages) ? item.messages : [];
+    const nextMessages = messages.filter(msg => msg.senderId !== userId);
+    const nextAccepted = item.acceptedBy === userId ? null : item.acceptedBy;
+    if (
+      nextMessages.length !== messages.length ||
+      nextAccepted !== item.acceptedBy
+    ) {
+      supportChanged = true;
+      keptSupport.push({
+        ...item,
+        messages: nextMessages,
+        acceptedBy: nextAccepted
+      });
+    } else {
+      keptSupport.push(item);
+    }
+  }
+  supportRequests = keptSupport;
+
+  if (user.email) otpByEmail.delete(normalizeEmail(user.email));
+  if (user.phone) otpByPhone.delete(user.phone);
+
+  const phoneKeys = new Set();
+  if (user.phone) {
+    phoneKeys.add(user.phone);
+    const normalized = normalizePhoneKey(user.phone);
+    if (normalized) phoneKeys.add(normalized);
+  }
+  let proChanged = false;
+  for (const key of phoneKeys) {
+    if (Object.prototype.hasOwnProperty.call(proStatusByPhone, key)) {
+      delete proStatusByPhone[key];
+      proChanged = true;
+    }
+    if (Object.prototype.hasOwnProperty.call(proTemplatesByPhone, key)) {
+      delete proTemplatesByPhone[key];
+      proChanged = true;
+    }
+  }
+
+  await saveUsers();
+  if (hadChats) await saveChatSessions();
+  if (hadPush) await savePushSubscriptions();
+  if (hadPeerSettings) await savePeerSettings();
+  if (peerSessions.length !== peerBefore) await savePeerSessions();
+  if (supportChanged) await saveSupportRequests();
+  if (proChanged) {
+    await saveProStatus();
+    await saveProTemplates();
+  }
+  return true;
+};
+
+app.post("/auth/delete-account", authMiddleware, async (req, res) => {
+  try {
+    if (req.body?.confirm !== true) {
+      return res.status(400).json({
+        error: "Confirm account deletion to continue."
+      });
+    }
+    const removed = await deleteUserAccount(req.user.id);
+    if (!removed) {
+      return res.status(404).json({ error: "Account not found." });
+    }
+    res.json({ ok: true });
+  } catch (error) {
+    console.error("DELETE ACCOUNT ERROR:", error);
+    res.status(500).json({ error: "Could not delete account." });
+  }
+});
+
 app.post("/push/subscribe", authMiddleware, async (req, res) => {
   const subscription = req.body.subscription;
   if (!subscription?.endpoint || !subscription?.keys?.p256dh || !subscription?.keys?.auth) {

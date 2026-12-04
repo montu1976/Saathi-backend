@@ -1,4 +1,6 @@
+import { useState } from "react";
 import {
+  AGE_OPTIONS,
   AI_NAME_PRESETS,
   GENDER_OPTIONS,
   LANGUAGE_OPTIONS
@@ -20,6 +22,7 @@ export default function ProfileMenu({
   aiCompanionName,
   customAiName,
   userGender,
+  userAge,
   userLanguage,
   peerSettings,
   peerError,
@@ -49,9 +52,25 @@ export default function ProfileMenu({
   onLoadChatSession,
   onLogin,
   onLogout,
+  onDeleteAccount,
   apiRequest,
   getAuthHeaders
 }) {
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState("");
+
+  const confirmDeleteAccount = async () => {
+    setDeleting(true);
+    setDeleteError("");
+    try {
+      await onDeleteAccount();
+    } catch (err) {
+      setDeleteError(err.message || "Could not delete account.");
+      setDeleting(false);
+    }
+  };
+
   return (
     <div className="profile-menu">
       <div className="footer-menu-section">
@@ -130,6 +149,18 @@ export default function ProfileMenu({
                 key={opt.value}
                 active={userGender === opt.value}
                 onClick={() => onSaveUserPrefs({ gender: opt.value })}
+              >
+                {opt.label}
+              </Chip>
+            ))}
+          </ChipRow>
+          <div className="footer-menu-title">Age</div>
+          <ChipRow>
+            {AGE_OPTIONS.map(opt => (
+              <Chip
+                key={opt.value}
+                active={userAge === opt.value}
+                onClick={() => onSaveUserPrefs({ age: opt.value })}
               >
                 {opt.label}
               </Chip>
@@ -277,6 +308,38 @@ export default function ProfileMenu({
           <button type="button" className="footer-menu-item" onClick={onLogin}>
             Login
           </button>
+        )}
+        {user && !confirmDelete && (
+          <button
+            type="button"
+            className="footer-menu-item footer-delete"
+            onClick={() => {
+              setDeleteError("");
+              setConfirmDelete(true);
+            }}
+          >
+            Delete account
+          </button>
+        )}
+        {user && confirmDelete && (
+          <div className="footer-delete-box">
+            <p className="footer-delete-note">
+              This permanently deletes your profile, chats, and login. It cannot be undone.
+            </p>
+            <div className="footer-delete-actions">
+              <Button variant="toolbar" onClick={confirmDeleteAccount} disabled={deleting}>
+                {deleting ? "Deleting…" : "Delete account"}
+              </Button>
+              <Button
+                variant="toolbar"
+                onClick={() => setConfirmDelete(false)}
+                disabled={deleting}
+              >
+                Cancel
+              </Button>
+            </div>
+            {deleteError && <div className="auth-error">{deleteError}</div>}
+          </div>
         )}
         {user && (
           <button type="button" className="footer-menu-item footer-logout" onClick={onLogout}>

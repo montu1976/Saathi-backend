@@ -2,8 +2,8 @@
   min-height: 100svh;
   display: flex;
   flex-direction: column;
-  background: linear-gradient(165deg, #0d2818 0%, #1a3d2a 45%, #0f2419 100%);
-  color: #f5f0e8;
+  background: linear-gradient(165deg, #fbf6ec 0%, #f4f3ef 42%, #eef0f6 100%);
+  color: #1c2433;
 }
 
 .pro-shell.center {
@@ -19,7 +19,7 @@
 .pro-brand h1 {
   margin: 0;
   font-size: 1.75rem;
-  color: #c8e6c9;
+  color: #243056;
   letter-spacing: 0.02em;
 }
 
@@ -32,8 +32,8 @@
 .login-card {
   margin: 1rem;
   padding: 1.25rem;
-  background: rgba(255, 255, 255, 0.06);
-  border: 1px solid rgba(200, 230, 201, 0.15);
+  background: #fffcf8;
+  border: 1px solid rgba(36, 48, 86, 0.12);
   border-radius: 14px;
   display: flex;
   flex-direction: column;
@@ -46,9 +46,9 @@
   width: 100%;
   padding: 0.75rem 1rem;
   border-radius: 10px;
-  border: 1px solid rgba(200, 230, 201, 0.2);
-  background: rgba(0, 0, 0, 0.25);
-  color: #f5f0e8;
+  border: 1px solid rgba(36, 48, 86, 0.16);
+  background: #fff;
+  color: #1c2433;
   font-size: 1rem;
 }
 
@@ -70,39 +70,52 @@
 }
 
 .btn-primary {
-  background: #4caf50;
-  color: #0d2818;
+  background: #c4a36a;
+  color: #243056;
 }
 
 .btn-ghost {
   background: transparent;
-  color: #c8e6c9;
-  border: 1px solid rgba(200, 230, 201, 0.25);
+  color: #243056;
+  border: 1px solid rgba(36, 48, 86, 0.22);
+}
+
+.btn-danger {
+  background: transparent;
+  color: #8f3f3a;
+  border: 1px solid rgba(255, 205, 210, 0.45);
+}
+
+.delete-box {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
 }
 
 .btn-accept {
-  background: #2e7d32;
+  background: #243056;
   color: #fff;
   flex: 1;
 }
 
 .btn-decline {
   background: rgba(255, 255, 255, 0.08);
-  color: #ffcdd2;
+  color: #8f3f3a;
   border: 1px solid rgba(255, 205, 210, 0.3);
   flex: 1;
 }
 
-.err { color: #ef9a9a; font-size: 0.85rem; margin: 0; }
-.info { color: #a5d6a7; font-size: 0.85rem; margin: 0; }
+.err { color: #b42318; font-size: 0.85rem; margin: 0; }
+.info { color: #7a5c2e; font-size: 0.85rem; margin: 0; }
 
 .top-bar {
   display: flex;
   align-items: center;
   justify-content: space-between;
   padding: 0.75rem 1rem;
-  border-bottom: 1px solid rgba(200, 230, 201, 0.12);
-  background: rgba(0, 0, 0, 0.2);
+  border-bottom: none;
+  background: #243056;
+  color: #fff;
 }
 
 .main-header {
@@ -112,7 +125,7 @@
 .icon-btn {
   background: none;
   border: none;
-  color: #c8e6c9;
+  color: #fff;
   cursor: pointer;
   font-size: 0.9rem;
   display: inline-flex;
@@ -131,7 +144,7 @@
 .avatar-lg,
 .avatar-upload .placeholder {
   border-radius: 50%;
-  background: #2e7d32;
+  background: #243056;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -162,8 +175,8 @@
   padding: 0.55rem;
   border-radius: 999px;
   border: 1px solid transparent;
-  background: rgba(255, 255, 255, 0.06);
-  color: #c8e6c9;
+  background: #fff;
+  color: #243056;
   cursor: pointer;
   font-size: 0.82rem;
   display: inline-flex;
@@ -173,11 +186,11 @@
 }
 
 .tabs button.active {
-  background: #4caf50;
-  color: #0d2818;
+  background: #c4a36a;
+  color: #243056;
   font-weight: 700;
-  border-color: #a5d6a7;
-  box-shadow: 0 0 0 3px rgba(76, 175, 80, 0.22);
+  border-color: #7a5c2e;
+  box-shadow: 0 0 0 3px rgba(196, 163, 106, 0.35);
 }
 
 .badge {
@@ -206,8 +219,8 @@
 }
 
 .request-card {
-  background: rgba(255, 255, 255, 0.06);
-  border: 1px solid rgba(200, 230, 201, 0.12);
+  background: #fffcf8;
+  border: 1px solid rgba(36, 48, 86, 0.1);
   border-radius: 12px;
   padding: 0.9rem;
 }
@@ -227,7 +240,7 @@
 }
 
 .status-waiting { background: #f9a825; color: #1a1a1a; }
-.status-active { background: #43a047; color: #fff; }
+.status-active { background: #243056; color: #fff; }
 .status-declined { background: #6d4c41; color: #fff; }
 .status-closed { background: #546e7a; color: #fff; }
 
@@ -249,7 +262,7 @@
   left: 50%;
   transform: translateX(-50%);
   z-index: 100;
-  background: #2e7d32;
+  background: #243056;
   color: #fff;
   padding: 0.65rem 1rem;
   border-radius: 999px;
@@ -301,30 +314,31 @@
 
 .bubble.mine {
   align-self: flex-end;
-  background: #4caf50;
-  color: #0d2818;
+  background: #c4a36a;
+  color: #243056;
 }
 
 .bubble.theirs {
   align-self: flex-start;
-  background: rgba(255, 255, 255, 0.1);
+  background: #fff;
+  border: 1px solid rgba(36, 48, 86, 0.12);
 }
 
 .composer {
   display: flex;
   gap: 0.5rem;
   padding: 0.75rem 1rem max(0.75rem, env(safe-area-inset-bottom));
-  border-top: 1px solid rgba(200, 230, 201, 0.12);
-  background: rgba(0, 0, 0, 0.25);
+  border-top: 1px solid rgba(36, 48, 86, 0.1);
+  background: #fffcf8;
 }
 
 .composer input {
   flex: 1;
   padding: 0.65rem 0.85rem;
   border-radius: 999px;
-  border: 1px solid rgba(200, 230, 201, 0.2);
-  background: rgba(0, 0, 0, 0.3);
-  color: #f5f0e8;
+  border: 1px solid rgba(36, 48, 86, 0.16);
+  background: #fff;
+  color: #1c2433;
 }
 
 .profile-body {
@@ -343,7 +357,7 @@
   align-items: center;
   gap: 0.35rem;
   cursor: pointer;
-  color: #a5d6a7;
+  color: #7a5c2e;
   font-size: 0.85rem;
 }
 
@@ -365,15 +379,15 @@
   flex: 1;
   padding: 0.5rem;
   border-radius: 999px;
-  border: 1px solid rgba(200, 230, 201, 0.2);
-  background: rgba(255, 255, 255, 0.06);
-  color: #c8e6c9;
+  border: 1px solid rgba(36, 48, 86, 0.16);
+  background: #fff;
+  color: #243056;
   cursor: pointer;
 }
 
 .login-tabs button.active {
-  background: #4caf50;
-  color: #0d2818;
+  background: #c4a36a;
+  color: #243056;
   font-weight: 700;
 }
 
@@ -387,13 +401,13 @@
 }
 
 .status-toggle.on {
-  background: #2e7d32;
+  background: #243056;
   color: #fff;
 }
 
 .status-toggle.off {
-  background: rgba(255, 255, 255, 0.12);
-  color: #ffcdd2;
+  background: #f8e8e6;
+  color: #8f3f3a;
 }
 
 .template-row {
@@ -404,9 +418,9 @@
 }
 
 .template-chip {
-  border: 1px solid rgba(200, 230, 201, 0.25);
-  background: rgba(255, 255, 255, 0.08);
-  color: #c8e6c9;
+  border: 1px solid rgba(36, 48, 86, 0.22);
+  background: #fff;
+  color: #243056;
   border-radius: 999px;
   padding: 0.25rem 0.55rem;
   font-size: 0.72rem;
@@ -455,7 +469,7 @@
 .admin-section h2 {
   margin: 0 0 0.35rem;
   font-size: 1rem;
-  color: #c8e6c9;
+  color: #243056;
 }
 
 .admin-topic-block {
@@ -476,7 +490,7 @@
   display: inline-flex;
   align-items: center;
   gap: 0.25rem;
-  background: #2e7d32;
+  background: #243056;
   color: #fff;
   border-radius: 999px;
   padding: 0.2rem 0.5rem;
@@ -517,7 +531,7 @@
   text-align: left;
   padding: 0.75rem;
   border: none;
-  border-bottom: 1px solid rgba(200, 230, 201, 0.12);
+  border-bottom: 1px solid rgba(36, 48, 86, 0.1);
   background: transparent;
   cursor: pointer;
   color: inherit;
@@ -531,7 +545,7 @@
   width: 44px;
   height: 44px;
   border-radius: 50%;
-  background: #2e7d32;
+  background: #243056;
   color: #fff;
   display: flex;
   align-items: center;
@@ -606,9 +620,9 @@
 }
 
 .admin-nav-btn {
-  border: 1px solid rgba(200, 230, 201, 0.2);
+  border: 1px solid rgba(36, 48, 86, 0.16);
   background: rgba(255, 255, 255, 0.05);
-  color: #c8e6c9;
+  color: #243056;
   border-radius: 8px;
   padding: 0.45rem 0.85rem;
   font-size: 0.82rem;
@@ -616,11 +630,11 @@
 }
 
 .admin-nav-btn.active {
-  background: #4caf50;
-  color: #0d2818;
-  border-color: #4caf50;
+  background: #c4a36a;
+  color: #243056;
+  border-color: #c4a36a;
   font-weight: 800;
-  box-shadow: 0 0 0 3px rgba(76, 175, 80, 0.22);
+  box-shadow: 0 0 0 3px rgba(196, 163, 106, 0.35);
 }
 
 .kb-review-panel {
@@ -638,7 +652,7 @@
 }
 
 .kb-ok {
-  color: #a5d6a7;
+  color: #7a5c2e;
 }
 
 .kb-warn {
@@ -652,9 +666,9 @@
 }
 
 .kb-tab {
-  border: 1px solid rgba(200, 230, 201, 0.2);
+  border: 1px solid rgba(36, 48, 86, 0.16);
   background: transparent;
-  color: #c8e6c9;
+  color: #243056;
   border-radius: 8px;
   padding: 0.4rem 0.7rem;
   font-size: 0.78rem;
@@ -662,10 +676,10 @@
 }
 
 .kb-tab.active {
-  background: rgba(76, 175, 80, 0.25);
-  border-color: #4caf50;
-  color: #ffffff;
-  box-shadow: inset 0 -3px 0 #4caf50;
+  background: rgba(196, 163, 106, 0.28);
+  border-color: #c4a36a;
+  color: #243056;
+  box-shadow: inset 0 -3px 0 #c4a36a;
 }
 
 .kb-live-toggle {
@@ -701,7 +715,7 @@
 
 .kb-match-topic {
   font-weight: 600;
-  color: #c8e6c9;
+  color: #243056;
 }
 
 .kb-match-scores {
@@ -713,7 +727,7 @@
   margin-top: 0.75rem;
   padding: 0.75rem;
   background: rgba(255, 255, 255, 0.04);
-  border: 1px solid rgba(200, 230, 201, 0.12);
+  border: 1px solid rgba(36, 48, 86, 0.1);
   border-radius: 10px;
 }
 
@@ -732,30 +746,30 @@
 .kb-result-label {
   font-weight: 700;
   font-size: 0.85rem;
-  color: #c8e6c9;
+  color: #243056;
 }
 
 .kb-badge {
   font-size: 0.68rem;
   padding: 0.15rem 0.4rem;
   border-radius: 4px;
-  background: rgba(76, 175, 80, 0.2);
+  background: rgba(36, 48, 86, 0.08);
 }
 
 .kb-badge-warn {
   background: rgba(255, 183, 77, 0.25);
-  color: #ffe0b2;
+  color: #7a4e12;
 }
 
 .kb-badge-ok {
-  background: rgba(76, 175, 80, 0.35);
-  color: #e8f5e9;
+  background: rgba(36, 48, 86, 0.12);
+  color: #243056;
 }
 
 .kb-correction-box {
   margin-top: 0.75rem;
   padding: 0.75rem;
-  border: 1px dashed rgba(129, 199, 132, 0.45);
+  border: 1px dashed rgba(36, 48, 86, 0.28);
   border-radius: 8px;
   display: flex;
   flex-direction: column;
@@ -765,7 +779,7 @@
 .kb-delete-btn {
   border: none;
   background: rgba(239, 83, 80, 0.25);
-  color: #ffcdd2;
+  color: #8f3f3a;
   font-size: 0.72rem;
   padding: 0.2rem 0.45rem;
   border-radius: 4px;
@@ -788,7 +802,7 @@
 .kb-toggle {
   border: none;
   background: transparent;
-  color: #81c784;
+  color: #243056;
   font-size: 0.78rem;
   cursor: pointer;
   padding: 0;
@@ -798,7 +812,8 @@
 .kb-pre {
   margin: 0.35rem 0 0;
   padding: 0.6rem;
-  background: rgba(0, 0, 0, 0.3);
+  background: #eef0f6;
+  color: #1c2433;
   border-radius: 8px;
   font-size: 0.7rem;
   line-height: 1.4;
@@ -811,7 +826,7 @@
 .kb-reply {
   margin-top: 0.65rem;
   padding: 0.65rem;
-  background: rgba(46, 125, 50, 0.2);
+  background: rgba(36, 48, 86, 0.08);
   border-radius: 8px;
 }
 
@@ -843,9 +858,9 @@
 
 .kb-preset-btn {
   text-align: left;
-  border: 1px solid rgba(200, 230, 201, 0.15);
+  border: 1px solid rgba(36, 48, 86, 0.12);
   background: rgba(255, 255, 255, 0.04);
-  color: #f5f0e8;
+  color: #1c2433;
   border-radius: 8px;
   padding: 0.55rem 0.65rem;
   cursor: pointer;
@@ -860,7 +875,7 @@
 
 .kb-preset-id {
   font-size: 0.72rem;
-  color: #81c784;
+  color: #243056;
   font-weight: 700;
 }
 

@@ -2,33 +2,34 @@
 
 :root {
   /*
-   * 60-30-10 — bright & warm
-   * 60% Sea salt — airy backgrounds
-   * 30% Teal — structure & secondary UI
-   * 10% Coral peach — CTAs & delight
+   * Indigo — quiet journal
+   * 60% Warm paper
+   * 30% Deep navy — structure
+   * 10% Soft gold — accent
+   * Token names stay (teal/peach) so existing CSS keeps working.
    */
-  --color-sea-salt: #f4fafa;
-  --color-sea-salt-light: #fcfeff;
-  --color-sea-salt-deep: #e8f5f5;
+  --color-sea-salt: #f4f3ef;
+  --color-sea-salt-light: #fffcf8;
+  --color-sea-salt-deep: #e8e4dc;
 
-  --color-teal: #2ec4b6;
-  --color-teal-dark: #0d9488;
-  --color-teal-light: #7ee8dc;
-  --color-teal-muted: rgba(46, 196, 182, 0.14);
-  --color-teal-glow: rgba(46, 196, 182, 0.28);
+  --color-teal: #3a4a78;
+  --color-teal-dark: #243056;
+  --color-teal-light: #c5cde4;
+  --color-teal-muted: rgba(36, 48, 86, 0.12);
+  --color-teal-glow: rgba(36, 48, 86, 0.22);
 
-  --color-peach: #ffb07a;
-  --color-peach-dark: #ff8f4d;
-  --color-peach-light: #ffd4b8;
-  --color-peach-soft: rgba(255, 176, 122, 0.22);
-  --color-peach-glow: rgba(255, 143, 77, 0.35);
+  --color-peach: #c4a36a;
+  --color-peach-dark: #7a5c2e;
+  --color-peach-light: #ead9b0;
+  --color-peach-soft: rgba(196, 163, 106, 0.22);
+  --color-peach-glow: rgba(196, 163, 106, 0.35);
 
   /* Surfaces (60%) */
   --color-bg-app: var(--color-sea-salt);
   --color-bg-surface: var(--color-sea-salt-light);
   --color-bg-elevated: #ffffff;
-  --color-bg-muted: rgba(46, 196, 182, 0.08);
-  --color-bg-chat: #f6fcfc;
+  --color-bg-muted: rgba(36, 48, 86, 0.06);
+  --color-bg-chat: #f7f5f0;
 
   /* Secondary (30%) */
   --color-secondary: var(--color-teal);
@@ -43,21 +44,21 @@
   /* Gradients */
   --gradient-app: linear-gradient(
     165deg,
-    #fff9f4 0%,
-    var(--color-sea-salt) 38%,
-    #eef8f8 100%
+    #fbf6ec 0%,
+    var(--color-sea-salt) 42%,
+    #eef0f6 100%
   );
   --gradient-header: linear-gradient(
     135deg,
-    #0f766e 0%,
-    var(--color-teal) 45%,
-    #5eead4 100%
+    #1a2444 0%,
+    var(--color-teal-dark) 55%,
+    var(--color-teal) 100%
   );
   --gradient-primary: linear-gradient(
     145deg,
     var(--color-peach-light) 0%,
-    var(--color-peach) 48%,
-    var(--color-peach-dark) 100%
+    #d4b57a 52%,
+    var(--color-peach) 100%
   );
   --gradient-user-bubble: linear-gradient(
     145deg,
@@ -71,16 +72,16 @@
   --color-primary-light: var(--color-teal-light);
 
   /* Text */
-  --color-text: #1f3332;
-  --color-text-muted: #5a7270;
+  --color-text: #1c2433;
+  --color-text-muted: #5c6578;
   --color-text-inverse: #ffffff;
   --color-text-on-teal: #ffffff;
-  --color-text-on-peach: #4a2e18;
+  --color-text-on-peach: #243056;
   --color-text-on-primary: var(--color-text-on-teal);
 
   /* Borders & shadows */
-  --color-border: rgba(13, 148, 136, 0.12);
-  --color-border-strong: rgba(13, 148, 136, 0.22);
+  --color-border: rgba(36, 48, 86, 0.12);
+  --color-border-strong: rgba(36, 48, 86, 0.22);
   --shadow-sm: 0 1px 3px rgba(31, 51, 50, 0.06);
   --shadow-md: 0 6px 20px rgba(31, 51, 50, 0.08);
   --shadow-lg: 0 20px 48px rgba(31, 51, 50, 0.12);
@@ -144,20 +145,20 @@
   --text-muted: rgba(255, 255, 255, 0.88);
   --error: #ffb4a8;
   --radius: var(--radius-lg);
-  --leaf: var(--color-peach);
+  --leaf: var(--color-peach-dark);
 }
 
 .dark {
-  --color-bg-app: #1a2a2a;
-  --color-bg-surface: #243838;
-  --color-bg-chat: #2a4040;
+  --color-bg-app: #161b2b;
+  --color-bg-surface: #1e2538;
+  --color-bg-chat: #222a40;
   --color-bg-elevated: rgba(255, 255, 255, 0.07);
-  --color-sea-salt: #243838;
-  --color-sea-salt-light: #2e4545;
-  --color-text: #eef6f6;
-  --color-text-muted: rgba(238, 246, 246, 0.72);
+  --color-sea-salt: #1e2538;
+  --color-sea-salt-light: #283048;
+  --color-text: #f4f3ef;
+  --color-text-muted: rgba(244, 243, 239, 0.72);
   --color-border: rgba(255, 255, 255, 0.1);
   --color-border-strong: rgba(255, 255, 255, 0.18);
-  --gradient-app: linear-gradient(165deg, #152222 0%, #1a2a2a 50%, #1f3232 100%);
-  --gradient-header: linear-gradient(135deg, #0f766e 0%, #0d9488 55%, #2ec4b6 100%);
+  --gradient-app: linear-gradient(165deg, #121624 0%, #161b2b 50%, #1c2236 100%);
+  --gradient-header: linear-gradient(135deg, #12182c 0%, #1e2744 55%, #2c3a62 100%);
 }

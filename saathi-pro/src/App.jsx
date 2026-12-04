@@ -37,6 +37,9 @@ function App() {
   const [chatInput, setChatInput] = useState("");
   const [toast, setToast] = useState("");
   const [profileOpen, setProfileOpen] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const [deletingAccount, setDeletingAccount] = useState(false);
+  const [deleteError, setDeleteError] = useState("");
   const [displayName, setDisplayName] = useState("");
   const [bio, setBio] = useState("");
   const [profilePhoto, setProfilePhoto] = useState("");
@@ -337,6 +340,33 @@ function App() {
       await finishLogin(data);
     } catch (e) {
       setAuthError(e.message);
+    }
+  };
+
+  const deleteAccount = async () => {
+    setDeletingAccount(true);
+    setDeleteError("");
+    try {
+      await api("/auth/delete-account", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          ...headers()
+        },
+        body: JSON.stringify({ confirm: true })
+      });
+      localStorage.removeItem(TOKEN_KEY);
+      setToken("");
+      setUser(null);
+      setProfileOpen(false);
+      setConfirmDelete(false);
+      setActiveChat(null);
+      setAuthError("");
+      setAuthInfo("Your account has been deleted.");
+    } catch (e) {
+      setDeleteError(e.message);
+    } finally {
+      setDeletingAccount(false);
     }
   };
 
@@ -679,6 +709,41 @@ function App() {
             Save profile
           </button>
           {profileMsg && <p className="info">{profileMsg}</p>}
+          {!confirmDelete ? (
+            <button
+              type="button"
+              className="btn btn-danger"
+              onClick={() => {
+                setDeleteError("");
+                setConfirmDelete(true);
+              }}
+            >
+              Delete account
+            </button>
+          ) : (
+            <div className="delete-box">
+              <p className="meta">
+                This permanently deletes your profile, chats, and login. It cannot be undone.
+              </p>
+              <button
+                type="button"
+                className="btn btn-danger"
+                onClick={deleteAccount}
+                disabled={deletingAccount}
+              >
+                {deletingAccount ? "Deleting…" : "Delete account"}
+              </button>
+              <button
+                type="button"
+                className="btn btn-ghost"
+                onClick={() => setConfirmDelete(false)}
+                disabled={deletingAccount}
+              >
+                Cancel
+              </button>
+              {deleteError && <p className="err">{deleteError}</p>}
+            </div>
+          )}
           <button type="button" className="btn btn-ghost" onClick={logout}>
             Logout
           </button>

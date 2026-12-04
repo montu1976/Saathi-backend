@@ -9,6 +9,15 @@ export const GENDER_OPTIONS = [
   { value: "male", label: "Male" }
 ];
 
+export const AGE_OPTIONS = [
+  { value: "under_13", label: "Under 13" },
+  { value: "13_17", label: "13–17" },
+  { value: "18_24", label: "18–24" },
+  { value: "25_40", label: "25–40" },
+  { value: "41_60", label: "41–60" },
+  { value: "60_plus", label: "60+" }
+];
+
 export const AI_NAME_PRESETS = [
   "Rahul",
   "Anjali",

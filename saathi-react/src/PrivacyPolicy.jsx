@@ -74,7 +74,7 @@ function PrivacyPolicy({ onBack }) {
         <ul>
           <li>Use Saathi as a guest without creating an account</li>
           <li>Log out at any time from the profile menu</li>
-          <li>Request account or data deletion by contacting us (see below)</li>
+          <li>Delete your account from the profile menu. That removes your profile, chats, and login.</li>
         </ul>
       </section>
 
@@ -86,7 +86,7 @@ function PrivacyPolicy({ onBack }) {
       <section>
         <h3>Contact</h3>
         <p>
-          For privacy questions or account deletion, email{" "}
+          For privacy questions, email{" "}
           <a href="mailto:support.saathi@gmail.com">support.saathi@gmail.com</a>.
         </p>
       </section>

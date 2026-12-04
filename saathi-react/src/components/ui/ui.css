@@ -38,7 +38,7 @@
   background: var(--gradient-primary);
   color: var(--color-text-on-peach);
   box-shadow: var(--shadow-glow-peach);
-  border-color: rgba(255, 143, 77, 0.35);
+  border-color: rgba(122, 92, 46, 0.35);
 }
 
 .ui-btn--primary:hover:not(:disabled) {
@@ -95,6 +95,13 @@
   color: var(--color-text-on-peach);
   border-color: var(--color-peach-dark);
   box-shadow: var(--shadow-glow-peach);
+}
+
+.dark .ui-btn--secondary,
+.dark .ui-btn--ghost:hover:not(:disabled),
+.dark .ui-chip,
+.dark .starter-option:nth-child(even) .starter-option__icon {
+  color: var(--color-text);
 }
 
 .ui-chip {
@@ -217,7 +224,7 @@
   align-items: center;
   justify-content: center;
   padding: var(--space-4);
-  background: rgba(31, 51, 36, 0.28);
+  background: rgba(22, 27, 43, 0.4);
   backdrop-filter: blur(8px);
 }
 

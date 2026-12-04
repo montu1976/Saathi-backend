@@ -28,6 +28,9 @@ function App() {
   const [phone, setPhone] = useState("");
   const [otp, setOtp] = useState("");
   const [otpStage, setOtpStage] = useState("request");
+  const [emailResetStage, setEmailResetStage] = useState("idle");
+  const [resetOtp, setResetOtp] = useState("");
+  const [resetNewPassword, setResetNewPassword] = useState("");
   const [token, setToken] = useState(localStorage.getItem("saathi_token") || "");
   const [user, setUser] = useState(null);
   const [professionalTopics, setProfessionalTopics] = useState([]);
@@ -88,6 +91,7 @@ function App() {
   const aiNameKey = "saathi_ai_companion_name";
   const aiNameAskedKey = "saathi_ai_name_asked";
   const genderKey = "saathi_user_gender";
+  const ageKey = "saathi_user_age";
   const languageKey = "saathi_user_language";
   const prefsAskedKey = "saathi_prefs_asked";
   const supportSessionKey = "saathi_support_request_id";
@@ -113,6 +117,9 @@ function App() {
   const [userGender, setUserGender] = useState(
     () => localStorage.getItem(genderKey) || ""
   );
+  const [userAge, setUserAge] = useState(
+    () => localStorage.getItem(ageKey) || ""
+  );
   const [userLanguage, setUserLanguage] = useState(
     () => localStorage.getItem(languageKey) || ""
   );
@@ -133,8 +140,10 @@ function App() {
     setAiNameDraft("");
     setCustomAiName("");
     const g = userGender;
+    const a = userAge;
     const l = userLanguage;
     if (g) localStorage.setItem(genderKey, g);
+    if (a) localStorage.setItem(ageKey, a);
     if (l) localStorage.setItem(languageKey, l);
     try {
       if (user && token) {
@@ -144,13 +153,19 @@ function App() {
             "Content-Type": "application/json",
             ...authHeaders()
           },
-          body: JSON.stringify({ aiName: trimmed, gender: g, language: l })
+          body: JSON.stringify({ aiName: trimmed, gender: g, age: a, language: l })
         });
       } else if (isGuest) {
         await apiRequest("/guest/profile", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ guestId, aiName: trimmed, gender: g, language: l })
+          body: JSON.stringify({
+            guestId,
+            aiName: trimmed,
+            gender: g,
+            age: a,
+            language: l
+          })
         });
       }
     } catch {
@@ -158,20 +173,26 @@ function App() {
     }
   };
 
-  const saveUserPrefs = async ({ gender, language }) => {
+  const saveUserPrefs = async ({ gender, age, language }) => {
     const g = gender !== undefined ? gender : userGender;
+    const a = age !== undefined ? age : userAge;
     const l = language !== undefined ? language : userLanguage;
     if (gender !== undefined) {
       setUserGender(g);
       if (g) localStorage.setItem(genderKey, g);
       else localStorage.removeItem(genderKey);
     }
+    if (age !== undefined) {
+      setUserAge(a);
+      if (a) localStorage.setItem(ageKey, a);
+      else localStorage.removeItem(ageKey);
+    }
     if (language !== undefined) {
       setUserLanguage(l);
       if (l) localStorage.setItem(languageKey, l);
       else localStorage.removeItem(languageKey);
     }
-    if (g && l) {
+    if (g && a && l) {
       localStorage.setItem(prefsAskedKey, "1");
       setShowAiNamePrompt(false);
     }
@@ -183,13 +204,13 @@ function App() {
             "Content-Type": "application/json",
             ...authHeaders()
           },
-          body: JSON.stringify({ gender: g, language: l })
+          body: JSON.stringify({ gender: g, age: a, language: l })
         });
       } else if (isGuest) {
         await apiRequest("/guest/profile", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ guestId, gender: g, language: l })
+          body: JSON.stringify({ guestId, gender: g, age: a, language: l })
         });
       }
     } catch {
@@ -198,13 +219,15 @@ function App() {
   };
 
   const maybeShowAiNamePrompt = () => {
-    if (localStorage.getItem(prefsAskedKey)) return;
     const g = localStorage.getItem(genderKey);
+    const a = localStorage.getItem(ageKey);
     const l = localStorage.getItem(languageKey);
-    if (g && l) {
+    if (g && a && l) {
       localStorage.setItem(prefsAskedKey, "1");
       return;
     }
+    // Re-open setup if age is missing (new preference) even if they skipped earlier.
+    if (localStorage.getItem(prefsAskedKey) && a) return;
     setShowAiNamePrompt(true);
   };
 
@@ -514,25 +537,43 @@ function App() {
   };
 
   const openSupportChat = async (requestId) => {
-    await loadSupportRequestById(requestId);
-    setAppTab("professional");
-    setProListView(false);
-    sessionStorage.setItem(supportSessionKey, requestId);
+    setSupportError("");
+    setSupportLoading(true);
+    try {
+      await loadSupportRequestById(requestId);
+      setAppTab("professional");
+      setProListView(false);
+      sessionStorage.setItem(supportSessionKey, requestId);
+    } catch (error) {
+      setSupportError(error.message || "Could not open that chat.");
+      setProListView(true);
+    } finally {
+      setSupportLoading(false);
+    }
   };
 
   const leaveProChatList = () => {
     setProListView(true);
     setSupportRequest(null);
     setSupportInput("");
+    setSupportError("");
     sessionStorage.removeItem(supportSessionKey);
   };
 
   const getSupportPreview = (chat) => {
     const last = chat.messages?.filter(m => m.senderType !== "system").at(-1);
-    return last?.text || chat.requesterDisplay || "Professional chat";
+    if (last?.text) return last.text;
+    if (chat.status === "waiting") return "Waiting for professional to join…";
+    if (chat.status === "active") return "Chat is active";
+    return "Professional chat";
   };
 
-  const TOPIC_LABELS = { lawyers: "Lawyer", tarot: "Tarot", astro: "Astro" };
+  const topicLabel = (topic) => {
+    const labels = { lawyers: "Lawyer", tarot: "Tarot", astro: "Astro" };
+    return labels[topic] || topic || "Guide";
+  };
+
+  const topicInitial = (topic) => topicLabel(topic).charAt(0).toUpperCase() || "?";
 
   const hasProfessionalDeepLink = () => {
     const fromUrl = getDeepLinkFromUrl();
@@ -920,6 +961,10 @@ function App() {
           setUserGender(data.user.gender);
           localStorage.setItem(genderKey, data.user.gender);
         }
+        if (data.user.age) {
+          setUserAge(data.user.age);
+          localStorage.setItem(ageKey, data.user.age);
+        }
         if (data.user.language) {
           setUserLanguage(data.user.language);
           localStorage.setItem(languageKey, data.user.language);
@@ -1079,6 +1124,45 @@ function App() {
     })();
   }, [authLoading, user, isGuest, token, guestId]);
 
+  const finishEmailSession = async (data, infoMessage) => {
+    localStorage.setItem("saathi_token", data.token);
+    setToken(data.token);
+    const me = await apiRequest("/auth/me", {
+      headers: { Authorization: `Bearer ${data.token}` }
+    });
+    setUser(me.user);
+    setProfessionalTopics(me.professionalTopics || []);
+    setWhatsappConfigured(Boolean(me.whatsappConfigured));
+    setHasPassword(Boolean(me.hasPassword));
+    setProfileName(me.user.displayName || "");
+    setProfileCity(me.user.city || "");
+    if (me.user.aiName) {
+      setAiCompanionName(me.user.aiName);
+      localStorage.setItem(aiNameKey, me.user.aiName);
+    }
+    if (me.user.gender) {
+      setUserGender(me.user.gender);
+      localStorage.setItem(genderKey, me.user.gender);
+    }
+    if (me.user.age) {
+      setUserAge(me.user.age);
+      localStorage.setItem(ageKey, me.user.age);
+    }
+    if (me.user.language) {
+      setUserLanguage(me.user.language);
+      localStorage.setItem(languageKey, me.user.language);
+    }
+    setIsGuest(false);
+    setMessages([]);
+    setActiveChatId(null);
+    setEmailResetStage("idle");
+    setResetOtp("");
+    setResetNewPassword("");
+    setPassword("");
+    setAuthInfo(infoMessage);
+    await refreshInbox();
+  };
+
   const handleAuth = async () => {
     if (authProvider !== "email") return;
     if (!email.trim() || !password.trim()) {
@@ -1095,41 +1179,79 @@ function App() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ email: email.trim(), password })
       });
-      localStorage.setItem("saathi_token", data.token);
-      setToken(data.token);
-      const me = await apiRequest("/auth/me", {
-        headers: { Authorization: `Bearer ${data.token}` }
-      });
-      setUser(me.user);
-      setProfessionalTopics(me.professionalTopics || []);
-      setWhatsappConfigured(Boolean(me.whatsappConfigured));
-      setHasPassword(Boolean(me.hasPassword));
-      setProfileName(me.user.displayName || "");
-      setProfileCity(me.user.city || "");
-      if (me.user.aiName) {
-        setAiCompanionName(me.user.aiName);
-        localStorage.setItem(aiNameKey, me.user.aiName);
-      }
-      if (me.user.gender) {
-        setUserGender(me.user.gender);
-        localStorage.setItem(genderKey, me.user.gender);
-      }
-      if (me.user.language) {
-        setUserLanguage(me.user.language);
-        localStorage.setItem(languageKey, me.user.language);
-      }
-      setIsGuest(false);
-      setMessages([]);
-      setActiveChatId(null);
-      setAuthInfo(
+      await finishEmailSession(
+        data,
         authMode === "login" ? "Logged in successfully." : "Account created."
       );
-      await refreshInbox();
     } catch (error) {
       setAuthError(error.message);
     } finally {
       setAuthLoading(false);
     }
+  };
+
+  const requestPasswordReset = async () => {
+    if (!email.trim()) {
+      setAuthError("Please enter your email.");
+      return;
+    }
+    setAuthError("");
+    setAuthInfo("");
+    setAuthLoading(true);
+    try {
+      const data = await apiRequest("/auth/forgot-password", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: email.trim() })
+      });
+      setEmailResetStage("verify");
+      setAuthInfo(
+        data.message ||
+          "If that email is registered, you will receive a reset code shortly."
+      );
+    } catch (error) {
+      setAuthError(error.message);
+    } finally {
+      setAuthLoading(false);
+    }
+  };
+
+  const resetPassword = async () => {
+    if (!resetOtp.trim() || !resetNewPassword.trim()) {
+      setAuthError("Enter the reset code and a new password.");
+      return;
+    }
+    if (resetNewPassword.length < 6) {
+      setAuthError("Password must be at least 6 characters.");
+      return;
+    }
+    setAuthError("");
+    setAuthInfo("");
+    setAuthLoading(true);
+    try {
+      const data = await apiRequest("/auth/reset-password", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          email: email.trim(),
+          code: resetOtp.trim(),
+          newPassword: resetNewPassword
+        })
+      });
+      await finishEmailSession(data, data.message || "Password updated.");
+    } catch (error) {
+      setAuthError(error.message);
+    } finally {
+      setAuthLoading(false);
+    }
+  };
+
+  const cancelPasswordReset = () => {
+    setEmailResetStage("idle");
+    setResetOtp("");
+    setResetNewPassword("");
+    setAuthError("");
+    setAuthInfo("");
   };
 
   const requestWhatsAppOtp = async () => {
@@ -1236,6 +1358,43 @@ function App() {
     setProfileMenuOpen(false);
   };
 
+  const handleDeleteAccount = async () => {
+    await apiRequest("/auth/delete-account", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        ...authHeaders()
+      },
+      body: JSON.stringify({ confirm: true })
+    });
+    localStorage.removeItem("saathi_token");
+    localStorage.removeItem(aiNameKey);
+    localStorage.removeItem(genderKey);
+    localStorage.removeItem(ageKey);
+    localStorage.removeItem(languageKey);
+    sessionStorage.removeItem(supportSessionKey);
+    setToken("");
+    setUser(null);
+    setProfessionalTopics([]);
+    setHasPassword(false);
+    setShowPasswordForm(false);
+    setIsGuest(false);
+    setMessages([]);
+    setActiveChatId(null);
+    setChatSessions([]);
+    setSupportRequest(null);
+    setProfileName("");
+    setProfileCity("");
+    setProfileMsg("");
+    setAiCompanionName("");
+    setUserGender("");
+    setUserAge("");
+    setUserLanguage("");
+    setProfileMenuOpen(false);
+    setAuthError("");
+    setAuthInfo("Your account has been deleted.");
+  };
+
   const continueAsGuest = () => {
     if (hasProfessionalDeepLink()) {
       setAuthError(
@@ -1286,6 +1445,7 @@ function App() {
           guestCity: profileCity.trim() || user?.city || undefined,
           aiName: aiCompanionName || undefined,
           gender: userGender || undefined,
+          age: userAge || undefined,
           language: userLanguage || undefined
         })
       });
@@ -1328,14 +1488,19 @@ function App() {
   };
 
   const startSupportChat = async (topic) => {
+    if (!topic) return;
     if (user?.phone && professionalTopics.includes(topic)) {
       setSupportError(
         "You are registered as a Saathi professional. Open Saathi Partner at /pro to accept client requests."
       );
+      setAppTab("professional");
+      setProListView(true);
       return;
     }
     setSupportError("");
+    setSupportLinkHint("");
     setSupportLoading(true);
+    setAppTab("professional");
     try {
       const data = await apiRequest("/support/request", {
         method: "POST",
@@ -1343,23 +1508,34 @@ function App() {
           "Content-Type": "application/json",
           ...authHeaders()
         },
-        body: JSON.stringify({ topic, guestId })
+        body: JSON.stringify({
+          topic,
+          guestId: !user ? guestId : undefined
+        })
       });
+      if (!data?.request?.id) {
+        throw new Error("Could not start professional chat.");
+      }
       setSupportRequest(data.request);
       sessionStorage.setItem(supportSessionKey, data.request.id);
-      setAppTab("professional");
       setProListView(false);
       await loadSupportChats();
-      if (data.links?.appBase) {
+      if (data.request.status === "waiting") {
+        const online = guideStatus?.topics?.[topic]?.online || 0;
         setSupportLinkHint(
-          data.request.status === "waiting"
-            ? `Stay on this page. Professional will reply here. Phone link base: ${data.links.appBase}`
-            : ""
+          online > 0
+            ? "A professional has been notified. You can type your question now — they’ll see it when they join."
+            : "Request sent. No professional is online right now — leave your message here and they’ll reply when available."
         );
+      } else {
+        setSupportLinkHint("");
       }
       clearDeepLinkFromUrl();
     } catch (error) {
-      setSupportError(error.message);
+      setSupportError(
+        error.message || "Could not connect to a professional right now."
+      );
+      setProListView(true);
     } finally {
       setSupportLoading(false);
     }
@@ -1475,6 +1651,7 @@ function App() {
                   aiCompanionName={aiCompanionName}
                   customAiName={customAiName}
                   userGender={userGender}
+                  userAge={userAge}
                   userLanguage={userLanguage}
                   peerSettings={peerSettings}
                   peerError={peerError}
@@ -1511,6 +1688,7 @@ function App() {
                     setProfileMenuOpen(false);
                   }}
                   onLogout={handleLogout}
+                  onDeleteAccount={handleDeleteAccount}
                   apiRequest={apiRequest}
                   getAuthHeaders={getAuthHeaders}
                 />
@@ -1533,9 +1711,10 @@ function App() {
               type="button"
               className="theme-toggle"
               onClick={() => setDarkMode(!darkMode)}
-              aria-label="Toggle theme"
+              aria-label={darkMode ? "Switch to light mode" : "Switch to dark mode"}
+              title={darkMode ? "Light mode" : "Dark mode"}
             >
-              {darkMode ? <Sun size={16} /> : <Moon size={16} />}
+              {darkMode ? <Sun size={18} strokeWidth={2.25} /> : <Moon size={18} strokeWidth={2.25} />}
             </button>
           </div>
           <div className="logo-wrap">
@@ -1564,19 +1743,36 @@ function App() {
               phone={phone}
               otp={otp}
               otpStage={otpStage}
+              emailResetStage={emailResetStage}
+              resetOtp={resetOtp}
+              resetNewPassword={resetNewPassword}
               whatsappConfigured={whatsappConfigured}
               authError={authError}
               authInfo={authInfo}
               hasProfessionalDeepLink={hasProfessionalDeepLink()}
-              onProviderChange={setAuthProvider}
+              onProviderChange={provider => {
+                setAuthProvider(provider);
+                cancelPasswordReset();
+              }}
               onEmailChange={setEmail}
               onPasswordChange={setPassword}
               onPhoneChange={setPhone}
               onOtpChange={setOtp}
+              onResetOtpChange={setResetOtp}
+              onResetNewPasswordChange={setResetNewPassword}
               onAuth={handleAuth}
-              onToggleAuthMode={() =>
-                setAuthMode(authMode === "login" ? "register" : "login")
-              }
+              onToggleAuthMode={() => {
+                setAuthMode(authMode === "login" ? "register" : "login");
+                cancelPasswordReset();
+              }}
+              onForgotPassword={() => {
+                setAuthError("");
+                setAuthInfo("");
+                setEmailResetStage("request");
+              }}
+              onRequestPasswordReset={requestPasswordReset}
+              onResetPassword={resetPassword}
+              onCancelPasswordReset={cancelPasswordReset}
               onRequestOtp={requestWhatsAppOtp}
               onVerifyOtp={verifyWhatsAppOtp}
               onGuest={continueAsGuest}
@@ -1594,10 +1790,12 @@ function App() {
                   aiNameDraft={aiNameDraft}
                   customAiName={customAiName}
                   userGender={userGender}
+                  userAge={userAge}
                   userLanguage={userLanguage}
                   onAiNameDraftChange={setAiNameDraft}
                   onCustomAiNameChange={setCustomAiName}
                   onGenderChange={g => saveUserPrefs({ gender: g })}
+                  onAgeChange={a => saveUserPrefs({ age: a })}
                   onLanguageChange={l => saveUserPrefs({ language: l })}
                   onSave={() => saveAiCompanionName(aiNameDraft || customAiName)}
                   onSkip={() => saveAiCompanionName("")}
@@ -1698,18 +1896,28 @@ function App() {
                     </div>
                   )}
 
-                  {proListView ? (
+                  {(proListView || !supportRequest) ? (
                     <>
                       <div className="guide-dropdown-wrap pro-guide-row">
                         <Compass size={18} aria-hidden />
                         <span className="guide-label">Start new</span>
                         {renderGuideDropdown("-pro")}
                       </div>
+                      {guideStatus?.topics && (
+                        <p className="mode-info pro-online-line">
+                          Lawyer {guideStatus.topics.lawyers?.online || 0}/{guideStatus.topics.lawyers?.total || 0}
+                          {" · "}
+                          Tarot {guideStatus.topics.tarot?.online || 0}/{guideStatus.topics.tarot?.total || 0}
+                          {" · "}
+                          Astro {guideStatus.topics.astro?.online || 0}/{guideStatus.topics.astro?.total || 0}
+                          {" online"}
+                        </p>
+                      )}
                       {supportError && <div className="auth-error">{supportError}</div>}
                       <div className="wa-chat-list">
                         {supportChats.length === 0 && (
                           <p className="mode-info wa-empty">
-                            No professional chats yet. Use Guide above to connect with a Lawyer, Tarot reader, or Astrologer.
+                            No professional chats yet. Choose Lawyer, Tarot, or Astro above to start.
                           </p>
                         )}
                         {supportChats.map(chat => (
@@ -1717,14 +1925,15 @@ function App() {
                             key={chat.id}
                             type="button"
                             className="wa-chat-row"
+                            disabled={supportLoading}
                             onClick={() => openSupportChat(chat.id)}
                           >
                             <div className="wa-chat-avatar">
-                              {(TOPIC_LABELS[chat.topic] || chat.topic)[0]}
+                              {topicInitial(chat.topic)}
                             </div>
                             <div className="wa-chat-body">
                               <div className="wa-chat-top">
-                                <strong>{TOPIC_LABELS[chat.topic] || chat.topic}</strong>
+                                <strong>{topicLabel(chat.topic)}</strong>
                                 <span className="wa-chat-time">
                                   {formatChatTime(
                                     chat.messages?.at(-1)?.createdAt || chat.createdAt
@@ -1745,11 +1954,11 @@ function App() {
                         ))}
                       </div>
                     </>
-                  ) : supportRequest ? (
+                  ) : (
                     <div className="support-box">
                       <div className="support-active-banner">
                         {supportRequest.status === "waiting"
-                          ? "Waiting for a professional to join…"
+                          ? "Waiting for a professional to join… You can still type your question below."
                           : supportRequest.status === "declined"
                             ? "The professional is busy at the moment. Please connect later."
                             : supportRequest.status === "closed"
@@ -1760,12 +1969,15 @@ function App() {
                         <button type="button" className="btn-ghost btn-compact" onClick={leaveProChatList}>
                           ← Chats
                         </button>
-                        {TOPIC_LABELS[supportRequest.topic] || supportRequest.topic}{" "}
+                        {topicLabel(supportRequest.topic)}{" "}
                         ({supportRequest.status})
                       </div>
                       <p className="mode-info chat-stamp-line">
                         Requested {formatChatStamp(supportRequest.createdAt)}
                       </p>
+                      {supportLinkHint && (
+                        <p className="mode-info support-link-hint">{supportLinkHint}</p>
+                      )}
                       {supportError && <div className="auth-error">{supportError}</div>}
                       <div className="chat-box chat-box-scroll">
                         {(supportRequest.messages || []).map(msg => (
@@ -1793,7 +2005,11 @@ function App() {
                               onKeyDown={e => {
                                 if (e.key === "Enter") sendSupportMessage();
                               }}
-                              placeholder="Message the professional…"
+                              placeholder={
+                                supportRequest.status === "waiting"
+                                  ? "Type your question while you wait…"
+                                  : "Message the professional…"
+                              }
                             />
                             <button type="button" className="btn-send" onClick={sendSupportMessage} aria-label="Send">
                               <SendHorizonal size={20} />
@@ -1805,7 +2021,7 @@ function App() {
                         End chat
                       </button>
                     </div>
-                  ) : null}
+                  )}
                 </div>
               )}
 

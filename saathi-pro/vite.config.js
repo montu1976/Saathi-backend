@@ -30,8 +30,8 @@ export default defineConfig({
         description: "Professional dashboard for Saathi Partner",
         start_url: "./",
         display: "standalone",
-        background_color: "#1b4332",
-        theme_color: "#1b4332",
+        background_color: "#f4f3ef",
+        theme_color: "#243056",
         icons: [
           {
             src: "./pro-icon.svg",

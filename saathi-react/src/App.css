@@ -18,19 +18,19 @@ body {
   min-height: 100svh;
 }
 
-/* ── App shell: bright sea salt (60%) ── */
+/* ── App shell: warm paper ── */
 .app {
   min-height: 100svh;
   background:
-    radial-gradient(ellipse 90% 70% at 50% -15%, rgba(255, 212, 184, 0.45), transparent 55%),
-    radial-gradient(ellipse 70% 50% at 100% 30%, rgba(126, 232, 220, 0.28), transparent 50%),
+    radial-gradient(ellipse 90% 70% at 50% -15%, rgba(196, 163, 106, 0.28), transparent 55%),
+    radial-gradient(ellipse 70% 50% at 100% 30%, rgba(36, 48, 86, 0.08), transparent 50%),
     var(--gradient-app);
   padding: 0;
 }
 
 .dark.app {
   background:
-    radial-gradient(ellipse 80% 50% at 50% -10%, rgba(46, 196, 182, 0.12), transparent),
+    radial-gradient(ellipse 80% 50% at 50% -10%, rgba(196, 163, 106, 0.16), transparent),
     var(--gradient-app);
 }
 
@@ -62,11 +62,11 @@ body {
     max-height: 96svh;
     border-radius: 28px;
     overflow: hidden;
-    box-shadow: var(--shadow-lg), 0 0 0 1px rgba(46, 196, 182, 0.08);
+    box-shadow: var(--shadow-lg), 0 0 0 1px rgba(36, 48, 86, 0.1);
   }
 }
 
-/* ── Header: vibrant teal (30%) ── */
+/* ── Header: deep navy ── */
 .app-header {
   position: relative;
   flex-shrink: 0;
@@ -163,16 +163,27 @@ body {
   min-height: 36px;
   padding: 0;
   border-radius: 50%;
-  background: rgba(255, 255, 255, 0.22);
-  color: var(--white);
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
-  border: 1px solid rgba(255, 255, 255, 0.28);
-  display: flex;
+  background: rgba(15, 60, 58, 0.35);
+  color: #ffffff;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.16);
+  border: 1px solid rgba(255, 255, 255, 0.45);
+  display: inline-flex;
   align-items: center;
   justify-content: center;
   cursor: pointer;
   backdrop-filter: blur(6px);
   transition: background 0.15s ease, transform 0.1s ease;
+}
+
+.theme-toggle svg,
+.exit-toggle svg {
+  width: 18px;
+  height: 18px;
+  stroke: #ffffff;
+  fill: none;
+  flex-shrink: 0;
+  pointer-events: none;
+  filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.35));
 }
 
 .theme-toggle:hover {
@@ -323,7 +334,7 @@ body {
 }
 
 /* ── Legacy buttons map to design system ── */
-button:not(.ui-btn):not(.ui-chip):not(.footer-menu-item):not(.footer-chat-item):not(.session-menu-trigger):not(.exit-toggle):not(.icon-btn):not(.wa-chat-row):not(.guide-chip):not(.app-main-tabs button),
+button:not(.ui-btn):not(.ui-chip):not(.footer-menu-item):not(.footer-chat-item):not(.session-menu-trigger):not(.exit-toggle):not(.theme-toggle):not(.icon-btn):not(.wa-chat-row):not(.guide-chip):not(.starter-option):not(.app-main-tabs button),
 .btn {
   font-family: var(--font);
   font-weight: 600;
@@ -387,7 +398,7 @@ button:disabled {
 .btn-primary {
   background: var(--gradient-primary);
   color: var(--color-text-on-peach);
-  border-color: rgba(255, 143, 77, 0.35);
+  border-color: rgba(122, 92, 46, 0.35);
   box-shadow: var(--shadow-glow-peach);
 }
 
@@ -506,7 +517,7 @@ select:focus {
   outline: none;
   box-shadow:
     inset 0 2px 6px rgba(0, 0, 0, 0.08),
-    0 0 0 3px rgba(46, 196, 182, 0.35);
+    0 0 0 3px rgba(36, 48, 86, 0.28);
 }
 
 .dark input,
@@ -909,21 +920,41 @@ select:focus {
   align-self: center;
 }
 
-.privacy-link {
-  margin-top: 8px;
+.privacy-link,
+.text-link,
+.forgot-password-link {
+  margin-top: 4px;
   padding: 4px 8px;
   min-height: auto !important;
   background: none !important;
   box-shadow: none !important;
-  color: var(--forest-bg-mid) !important;
+  border: none;
+  color: var(--color-teal-dark) !important;
   font-size: 0.72rem !important;
   font-weight: 600;
   text-decoration: underline;
-  opacity: 0.85;
+  cursor: pointer;
+  align-self: flex-start;
 }
 
-.dark .privacy-link {
-  color: var(--text-muted) !important;
+.auth-reset-hint {
+  margin: 0;
+  font-size: 0.8rem;
+  line-height: 1.4;
+  color: var(--color-text-muted);
+  text-align: left;
+  width: 100%;
+}
+
+.auth-reset-hint strong {
+  color: var(--color-text);
+  font-weight: 600;
+}
+
+.dark .privacy-link,
+.dark .text-link,
+.dark .forgot-password-link {
+  color: var(--color-teal-light) !important;
 }
 
 .privacy-page {
@@ -1271,19 +1302,18 @@ select:focus {
   font-family: var(--font);
   font-size: 0.8rem;
   font-weight: 800;
-  color: var(--white);
-  background: linear-gradient(180deg, var(--brown-light) 0%, var(--brown) 100%);
+  color: var(--color-text-on-teal);
+  background: var(--color-teal-dark);
   border: none;
   border-radius: 999px;
   cursor: pointer;
   box-shadow:
-    0 4px 0 var(--brown-dark),
-    0 6px 16px rgba(0, 0, 0, 0.25);
+    0 6px 16px rgba(26, 36, 68, 0.22);
 }
 
 .guide-chip:active {
   transform: translateY(2px);
-  box-shadow: 0 2px 0 var(--brown-dark);
+  box-shadow: 0 2px 8px rgba(26, 36, 68, 0.18);
 }
 
 .guide-panel {
@@ -1440,9 +1470,20 @@ select:focus {
   box-shadow: var(--shadow-sm);
 }
 
+.dark .btn-secondary,
+.dark .support-active-banner,
+.dark .guide-label,
+.dark .online-pill.open,
+.dark .peer-consent-card h3,
+.dark .profile-menu .footer-menu-title,
+.dark .app-main-tabs button.active,
+.dark .app-main-tabs button[aria-pressed="true"] {
+  color: var(--color-text);
+}
+
 .tab-badge {
-  background: var(--color-peach-dark);
-  color: #fff;
+  background: var(--color-peach);
+  color: var(--color-text-on-peach);
   border-radius: var(--radius-full);
   padding: 0 0.4rem;
   font-size: 0.62rem;
@@ -1461,6 +1502,17 @@ select:focus {
 
 .pro-guide-row {
   padding: 0.65rem 0.75rem;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.pro-online-line {
+  margin: 0 0.75rem 0.35rem;
+  font-size: 0.72rem;
+}
+
+.support-link-hint {
+  margin: 0.25rem 0.75rem 0.5rem;
 }
 
 .wa-chat-list {
@@ -1769,6 +1821,19 @@ select:focus {
   cursor: pointer;
 }
 
+.peer-check input[type="checkbox"] {
+  width: 16px;
+  max-width: 16px;
+  min-height: 16px;
+  height: 16px;
+  margin: 0.15rem 0 0;
+  padding: 0;
+  flex-shrink: 0;
+  border-radius: 3px;
+  box-shadow: none;
+  accent-color: var(--color-teal);
+}
+
 .profile-menu .peer-check,
 .profile-menu .footer-menu-title,
 .profile-menu .footer-profile-name {
@@ -1817,8 +1882,26 @@ select:focus {
   box-shadow: none;
 }
 
-.footer-logout {
+.footer-logout,
+.footer-delete {
   color: #b71c1c !important;
+}
+
+.footer-delete-box {
+  padding: 4px 0 8px;
+}
+
+.footer-delete-note {
+  margin: 0;
+  padding: 4px 12px 8px;
+  font-size: 0.8rem;
+  line-height: 1.4;
+}
+
+.footer-delete-actions {
+  display: flex;
+  gap: 8px;
+  padding: 0 12px 8px;
 }
 
 .footer-menu-empty {
@@ -1913,4 +1996,37 @@ select:focus {
   font-size: 0.8rem !important;
   min-height: 40px !important;
   padding: 8px 16px !important;
+}
+
+@media (max-width: 420px) {
+  .app-main-tabs {
+    margin-left: 8px;
+    margin-right: 8px;
+    gap: 4px;
+  }
+
+  .app-main-tabs button {
+    font-size: 0.7rem;
+    padding: 8px 4px;
+    gap: 4px;
+  }
+
+  .app-main-tabs button span:not(.tab-badge) {
+    letter-spacing: -0.01em;
+  }
+
+  .guide-dropdown-wrap {
+    flex-wrap: wrap;
+  }
+
+  .guide-select {
+    max-width: 100%;
+    flex: 1 1 140px;
+  }
+
+  .input-area {
+    gap: 8px;
+    padding-left: 10px;
+    padding-right: 10px;
+  }
 }

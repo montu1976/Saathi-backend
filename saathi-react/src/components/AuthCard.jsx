@@ -1,4 +1,11 @@
-import { Mail, MessageCircle, LogIn, UserPlus, ShieldCheck } from "lucide-react";
+import {
+  Mail,
+  MessageCircle,
+  LogIn,
+  UserPlus,
+  ShieldCheck,
+  KeyRound
+} from "lucide-react";
 import { Button } from "./ui/index.js";
 
 export default function AuthCard({
@@ -9,6 +16,9 @@ export default function AuthCard({
   phone,
   otp,
   otpStage,
+  emailResetStage,
+  resetOtp,
+  resetNewPassword,
   whatsappConfigured,
   authError,
   authInfo,
@@ -18,13 +28,25 @@ export default function AuthCard({
   onPasswordChange,
   onPhoneChange,
   onOtpChange,
+  onResetOtpChange,
+  onResetNewPasswordChange,
   onAuth,
   onToggleAuthMode,
+  onForgotPassword,
+  onRequestPasswordReset,
+  onResetPassword,
+  onCancelPasswordReset,
   onRequestOtp,
   onVerifyOtp,
   onGuest,
   onPrivacy
 }) {
+  const showEmailLogin = authProvider === "email" && emailResetStage === "idle";
+  const showForgotRequest =
+    authProvider === "email" && emailResetStage === "request";
+  const showForgotVerify =
+    authProvider === "email" && emailResetStage === "verify";
+
   return (
     <div className="auth-card auth-card-compact">
       <p className="mode-info auth-tagline">
@@ -54,7 +76,7 @@ export default function AuthCard({
         </Button>
       </div>
 
-      {authProvider === "email" && (
+      {showEmailLogin && (
         <div className="auth-row">
           <input
             type="email"
@@ -68,6 +90,15 @@ export default function AuthCard({
             value={password}
             onChange={e => onPasswordChange(e.target.value)}
           />
+          {authMode === "login" && (
+            <button
+              type="button"
+              className="text-link forgot-password-link"
+              onClick={onForgotPassword}
+            >
+              Forgot password?
+            </button>
+          )}
           <Button
             variant="primary"
             size="compact"
@@ -78,6 +109,67 @@ export default function AuthCard({
           </Button>
           <Button variant="ghost" size="compact" onClick={onToggleAuthMode}>
             {authMode === "login" ? "Need account?" : "Have account?"}
+          </Button>
+        </div>
+      )}
+
+      {showForgotRequest && (
+        <div className="auth-row">
+          <p className="auth-reset-hint">
+            Enter your email and we&apos;ll send a reset code.
+          </p>
+          <input
+            type="email"
+            placeholder="Email"
+            value={email}
+            onChange={e => onEmailChange(e.target.value)}
+          />
+          <Button
+            variant="primary"
+            size="compact"
+            icon={Mail}
+            onClick={onRequestPasswordReset}
+          >
+            Send reset code
+          </Button>
+          <Button variant="ghost" size="compact" onClick={onCancelPasswordReset}>
+            Back to login
+          </Button>
+        </div>
+      )}
+
+      {showForgotVerify && (
+        <div className="auth-row">
+          <p className="auth-reset-hint">
+            Enter the code sent to <strong>{email}</strong>
+          </p>
+          <input
+            type="text"
+            placeholder="6-digit code"
+            inputMode="numeric"
+            maxLength={6}
+            value={resetOtp}
+            onChange={e => onResetOtpChange(e.target.value)}
+          />
+          <input
+            type="password"
+            placeholder="New password (min 6 chars)"
+            value={resetNewPassword}
+            onChange={e => onResetNewPasswordChange(e.target.value)}
+          />
+          <Button
+            variant="primary"
+            size="compact"
+            icon={KeyRound}
+            onClick={onResetPassword}
+          >
+            Reset password
+          </Button>
+          <Button variant="ghost" size="compact" onClick={onRequestPasswordReset}>
+            Resend code
+          </Button>
+          <Button variant="ghost" size="compact" onClick={onCancelPasswordReset}>
+            Back to login
           </Button>
         </div>
       )}
