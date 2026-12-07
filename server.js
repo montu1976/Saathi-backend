@@ -369,9 +369,12 @@ const sendWhatsAppMessage = async ({ toE164, body }) => {
 };
 
 const sendWhatsAppOtp = async ({ toE164, code }) => {
-  const templateName = String(process.env.META_WA_OTP_TEMPLATE || "").trim();
+  const templateName = String(
+    process.env.META_WA_OTP_TEMPLATE || "saathi_login_code"
+  ).trim();
   if (isMetaWhatsAppConfigured() && templateName) {
     const lang = String(process.env.META_WA_OTP_TEMPLATE_LANG || "en_US").trim();
+    const otp = String(code);
     return sendMetaWhatsApp({
       toE164,
       template: {
@@ -380,7 +383,16 @@ const sendWhatsAppOtp = async ({ toE164, code }) => {
         components: [
           {
             type: "body",
-            parameters: [{ type: "text", text: String(code) }]
+            parameters: [
+              { type: "text", text: otp },
+              { type: "text", text: "Login" }
+            ]
+          },
+          {
+            type: "button",
+            sub_type: "url",
+            index: "0",
+            parameters: [{ type: "text", text: otp }]
           }
         ]
       }
