@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 import { api } from './lib/api';
+import { LETTERHEAD } from './lib/letterhead';
 import SetupAdmin from './pages/SetupAdmin';
 import Settings from './pages/Settings';
 import Stations from './pages/Stations';
@@ -62,7 +63,7 @@ export default function App() {
     return undefined;
   }, []);
 
-  const companyHeader = boot.profile?.company_header || 'SAI ASHOK TRANSPORT';
+  const companyHeader = boot.profile?.company_header || LETTERHEAD.company;
   const sideLinks = useMemo(() => (area === 'drivers' ? DRIVER_LINKS : CHALLAN_LINKS), [area]);
 
   if (boot.loading) {
@@ -98,7 +99,7 @@ export default function App() {
       <header className="topbar no-print">
         <div className="brand">
           <h1>Raasta</h1>
-          <span>{companyHeader}</span>
+          <span>{LETTERHEAD.company}</span>
         </div>
         <nav className="nav-areas">
           <button
@@ -145,12 +146,12 @@ export default function App() {
           <Routes>
             <Route path="/" element={<Navigate to="/challan/create" replace />} />
             <Route path="/settings" element={<Settings />} />
-            <Route path="/challan/create" element={<CreateChallan companyHeader={companyHeader} />} />
-            <Route path="/challan/edit" element={<EditChallan companyHeader={companyHeader} />} />
+            <Route path="/challan/create" element={<CreateChallan />} />
+            <Route path="/challan/edit" element={<EditChallan />} />
             <Route path="/challan/payment" element={<PaymentReceived />} />
             <Route path="/challan/stations" element={<Stations />} />
             <Route path="/challan/agents" element={<Agents />} />
-            <Route path="/challan/reports" element={<Reports companyHeader={companyHeader} />} />
+            <Route path="/challan/reports" element={<Reports />} />
             <Route path="/challan/fields" element={<EditFields />} />
             <Route path="/drivers/input" element={<DriversInput />} />
             <Route path="/drivers/payments" element={<DriverPayments />} />

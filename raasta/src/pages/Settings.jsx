@@ -96,9 +96,9 @@ export default function Settings() {
           <label>Email password</label>
           <input type="password" value={form.email_password || ''} onChange={set('email_password')} />
         </div>
-        <div className="field">
-          <label>Company print header</label>
-          <input value={form.company_header || ''} onChange={set('company_header')} />
+        <div className="field" style={{ gridColumn: '1 / -1' }}>
+          <label>Company print header (editable notes; print uses official letterhead layout)</label>
+          <textarea rows={4} value={form.company_header || ''} onChange={set('company_header')} />
         </div>
         <div className="field">
           <label>SMTP host</label>

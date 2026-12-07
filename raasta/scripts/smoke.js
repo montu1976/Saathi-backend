@@ -29,11 +29,14 @@ app.whenReady().then(async () => {
       driver_name: 'Suresh',
       agent_name: 'Ramesh',
       challan_date: '2026-10-15',
+      total_basis: 'weight',
       items: [
         {
           item_date: '2026-10-15',
           gr_number: 'G1',
           party_name: 'Party',
+          receiver: 'Recv',
+          item_agent: 'Ramesh',
           packages: 10,
           contents: 'Rice',
           weight: 100,
@@ -42,7 +45,7 @@ app.whenReady().then(async () => {
       ],
     });
     if (challan.filename !== '1510NAA26') throw new Error('saved fn');
-    if (challan.totals.sumByRate !== 500) throw new Error('rate total');
+    if (challan.totals.sumTotal !== 500) throw new Error('total amount');
     db.applyPaymentReceived({
       station_name: 'Naankpara',
       receipt_date: '2026-10-15',

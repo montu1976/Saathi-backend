@@ -81,6 +81,7 @@ function migrate(database) {
       agent_name TEXT NOT NULL DEFAULT '',
       challan_date TEXT NOT NULL,
       notes TEXT DEFAULT '',
+      total_basis TEXT NOT NULL DEFAULT 'weight',
       created_at TEXT NOT NULL DEFAULT (datetime('now')),
       updated_at TEXT NOT NULL DEFAULT (datetime('now'))
     );
@@ -92,12 +93,15 @@ function migrate(database) {
       item_date TEXT NOT NULL,
       gr_number TEXT DEFAULT '',
       party_name TEXT DEFAULT '',
+      receiver TEXT DEFAULT '',
+      item_agent TEXT DEFAULT '',
       packages REAL DEFAULT 0,
       contents TEXT DEFAULT '',
       weight REAL DEFAULT 0,
       rate REAL DEFAULT 0,
       total_by_rate REAL DEFAULT 0,
       total_by_packages REAL DEFAULT 0,
+      total_amount REAL DEFAULT 0,
       payment_received REAL DEFAULT 0,
       custom_fields TEXT DEFAULT '{}',
       FOREIGN KEY (challan_id) REFERENCES challans(id) ON DELETE CASCADE
@@ -145,6 +149,18 @@ function migrate(database) {
     CREATE INDEX IF NOT EXISTS idx_challan_items_challan ON challan_items(challan_id);
     CREATE INDEX IF NOT EXISTS idx_driver_payments_driver ON driver_payments(driver_id, payment_date);
   `);
+
+  ensureColumn(database, 'challans', 'total_basis', "TEXT NOT NULL DEFAULT 'weight'");
+  ensureColumn(database, 'challan_items', 'receiver', "TEXT DEFAULT ''");
+  ensureColumn(database, 'challan_items', 'item_agent', "TEXT DEFAULT ''");
+  ensureColumn(database, 'challan_items', 'total_amount', 'REAL DEFAULT 0');
+}
+
+function ensureColumn(database, table, column, definition) {
+  const cols = database.prepare(`PRAGMA table_info(${table})`).all();
+  if (!cols.some((c) => c.name === column)) {
+    database.exec(`ALTER TABLE ${table} ADD COLUMN ${column} ${definition}`);
+  }
 }
 
 function hasAdminProfile() {
@@ -198,7 +214,9 @@ function saveAdminProfile(profile) {
         name: profile.name,
         phone: profile.phone ?? '',
         username: profile.username,
-        company_header: profile.company_header || 'SAI ASHOK TRANSPORT',
+        company_header:
+          profile.company_header ||
+          'SAI ASHOK TRANSPORT CO.\nGSTIN: 07AFVFS8754DIZA\nMob: 9811094778, 9811523342\nShop No. 5, Rajinder Market, Gokhle Market, Behind petrol Pump, Delhi 110006',
         smtp_host: profile.smtp_host || 'smtp.gmail.com',
         smtp_port: Number(profile.smtp_port || 587),
         smtp_secure: profile.smtp_secure ? 1 : 0,
@@ -339,13 +357,21 @@ function challanFilename(dateStr, stationName) {
   return `${dd}${mm}${letters}${yy}`;
 }
 
-function calcItemTotals(item) {
+function calcItemTotals(item, basis = 'weight') {
   const weight = Number(item.weight) || 0;
   const rate = Number(item.rate) || 0;
   const packages = Number(item.packages) || 0;
+  const total_by_rate = weight * rate;
+  const total_by_packages = packages * rate;
+  const chosen = basis === 'packages' ? total_by_packages : total_by_rate;
+  const total_amount =
+    item.total_amount !== undefined && item.total_amount !== null && item.total_amount !== ''
+      ? Number(item.total_amount) || 0
+      : chosen;
   return {
-    total_by_rate: weight * rate,
-    total_by_packages: packages * rate,
+    total_by_rate,
+    total_by_packages,
+    total_amount,
   };
 }
 
@@ -378,15 +404,22 @@ function computeChallanTotals(items) {
   const sumWeight = items.reduce((s, i) => s + (Number(i.weight) || 0), 0);
   const sumByRate = items.reduce((s, i) => s + (Number(i.total_by_rate) || 0), 0);
   const sumByPackages = items.reduce((s, i) => s + (Number(i.total_by_packages) || 0), 0);
+  const sumTotal = items.reduce((s, i) => {
+    const amount = Number(i.total_amount);
+    if (!Number.isNaN(amount) && amount !== 0) return s + amount;
+    const byRate = Number(i.total_by_rate) || 0;
+    const byPkg = Number(i.total_by_packages) || 0;
+    return s + (byRate > 0 ? byRate : byPkg);
+  }, 0);
   const sumReceived = items.reduce((s, i) => s + (Number(i.payment_received) || 0), 0);
-  const basis = sumByRate > 0 ? sumByRate : sumByPackages;
   return {
     sumPackages,
     sumWeight,
     sumByRate,
     sumByPackages,
+    sumTotal,
     sumReceived,
-    balanceLeft: basis - sumReceived,
+    balanceLeft: sumTotal - sumReceived,
   };
 }
 
@@ -408,6 +441,7 @@ function saveChallan(payload) {
 
   const filename = payload.filename || challanFilename(challanDate, fromStation);
   const items = Array.isArray(payload.items) ? payload.items : [];
+  const totalBasis = payload.total_basis === 'packages' ? 'packages' : 'weight';
 
   const tx = getDb().transaction(() => {
     let challanId = payload.id || null;
@@ -417,7 +451,8 @@ function saveChallan(payload) {
           `UPDATE challans SET
             filename = @filename, from_station = @from_station, to_station = @to_station,
             truck_number = @truck_number, driver_name = @driver_name, agent_name = @agent_name,
-            challan_date = @challan_date, notes = @notes, updated_at = datetime('now')
+            challan_date = @challan_date, notes = @notes, total_basis = @total_basis,
+            updated_at = datetime('now')
            WHERE id = @id`
         )
         .run({
@@ -430,14 +465,15 @@ function saveChallan(payload) {
           agent_name: payload.agent_name || '',
           challan_date: challanDate,
           notes: payload.notes || '',
+          total_basis: totalBasis,
         });
       getDb().prepare('DELETE FROM challan_items WHERE challan_id = ?').run(challanId);
     } else {
       const info = getDb()
         .prepare(
           `INSERT INTO challans
-            (filename, from_station, to_station, truck_number, driver_name, agent_name, challan_date, notes)
-           VALUES (@filename, @from_station, @to_station, @truck_number, @driver_name, @agent_name, @challan_date, @notes)`
+            (filename, from_station, to_station, truck_number, driver_name, agent_name, challan_date, notes, total_basis)
+           VALUES (@filename, @from_station, @to_station, @truck_number, @driver_name, @agent_name, @challan_date, @notes, @total_basis)`
         )
         .run({
           filename,
@@ -448,32 +484,36 @@ function saveChallan(payload) {
           agent_name: payload.agent_name || '',
           challan_date: challanDate,
           notes: payload.notes || '',
+          total_basis: totalBasis,
         });
       challanId = info.lastInsertRowid;
     }
 
     const insertItem = getDb().prepare(
       `INSERT INTO challan_items
-        (challan_id, serial_number, item_date, gr_number, party_name, packages, contents,
-         weight, rate, total_by_rate, total_by_packages, payment_received, custom_fields)
-       VALUES (@challan_id, @serial_number, @item_date, @gr_number, @party_name, @packages, @contents,
-         @weight, @rate, @total_by_rate, @total_by_packages, @payment_received, @custom_fields)`
+        (challan_id, serial_number, item_date, gr_number, party_name, receiver, item_agent, packages, contents,
+         weight, rate, total_by_rate, total_by_packages, total_amount, payment_received, custom_fields)
+       VALUES (@challan_id, @serial_number, @item_date, @gr_number, @party_name, @receiver, @item_agent, @packages, @contents,
+         @weight, @rate, @total_by_rate, @total_by_packages, @total_amount, @payment_received, @custom_fields)`
     );
 
     items.forEach((item, index) => {
-      const totals = calcItemTotals(item);
+      const totals = calcItemTotals(item, totalBasis);
       insertItem.run({
         challan_id: challanId,
         serial_number: Number(item.serial_number) || index + 1,
         item_date: item.item_date || challanDate,
         gr_number: item.gr_number || '',
         party_name: item.party_name || '',
+        receiver: item.receiver || '',
+        item_agent: item.item_agent || '',
         packages: Number(item.packages) || 0,
         contents: item.contents || '',
         weight: Number(item.weight) || 0,
         rate: Number(item.rate) || 0,
         total_by_rate: totals.total_by_rate,
         total_by_packages: totals.total_by_packages,
+        total_amount: totals.total_amount,
         payment_received: Number(item.payment_received) || 0,
         custom_fields: JSON.stringify(item.custom_fields || {}),
       });
@@ -515,7 +555,13 @@ function searchChallans(filters = {}) {
   let sql = `
     SELECT c.*,
       (SELECT COALESCE(SUM(payment_received),0) FROM challan_items WHERE challan_id = c.id) AS total_received,
-      (SELECT COALESCE(SUM(CASE WHEN total_by_rate > 0 THEN total_by_rate ELSE total_by_packages END),0)
+      (SELECT COALESCE(SUM(
+          CASE
+            WHEN COALESCE(total_amount, 0) > 0 THEN total_amount
+            WHEN total_by_rate > 0 THEN total_by_rate
+            ELSE total_by_packages
+          END
+        ),0)
          FROM challan_items WHERE challan_id = c.id) AS total_amount
     FROM challans c
     WHERE 1=1`;

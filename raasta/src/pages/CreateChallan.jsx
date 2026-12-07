@@ -1,8 +1,10 @@
 import { useEffect, useMemo, useState } from 'react';
 import { api, todayISO, money } from '../lib/api';
 import Message from '../components/Message';
+import PrintPreview from '../components/PrintPreview';
+import ChallanPrintSheet from '../components/ChallanPrintSheet';
 
-function blankItem(date, customFields) {
+function blankItem(date, customFields, agentName = '') {
   const custom = {};
   (customFields || []).forEach((f) => {
     custom[f.name] = '';
@@ -12,18 +14,21 @@ function blankItem(date, customFields) {
     item_date: date,
     gr_number: '',
     party_name: '',
+    receiver: '',
+    item_agent: agentName,
     packages: '',
     contents: '',
     weight: '',
     rate: '',
     total_by_rate: 0,
     total_by_packages: 0,
+    total_amount: 0,
     payment_received: 0,
     custom_fields: custom,
   };
 }
 
-function recalc(item) {
+function withDerived(item) {
   const weight = Number(item.weight) || 0;
   const rate = Number(item.rate) || 0;
   const packages = Number(item.packages) || 0;
@@ -34,7 +39,15 @@ function recalc(item) {
   };
 }
 
-export default function CreateChallan({ companyHeader }) {
+function applyBasis(items, basis) {
+  return items.map((item, index) => {
+    const derived = withDerived(item);
+    const total_amount = basis === 'packages' ? derived.total_by_packages : derived.total_by_rate;
+    return { ...derived, serial_number: index + 1, total_amount };
+  });
+}
+
+export default function CreateChallan() {
   const [stations, setStations] = useState([]);
   const [drivers, setDrivers] = useState([]);
   const [agents, setAgents] = useState([]);
@@ -47,9 +60,14 @@ export default function CreateChallan({ companyHeader }) {
   const [challanDate, setChallanDate] = useState(todayISO());
   const [items, setItems] = useState([blankItem(todayISO(), [])]);
   const [filename, setFilename] = useState('');
+  const [totalBasis, setTotalBasis] = useState('weight');
   const [err, setErr] = useState('');
   const [msg, setMsg] = useState('');
   const [savedId, setSavedId] = useState(null);
+  const [calcOpen, setCalcOpen] = useState(false);
+  const [pendingAction, setPendingAction] = useState(null);
+  const [previewOpen, setPreviewOpen] = useState(false);
+  const [previewChallan, setPreviewChallan] = useState(null);
 
   useEffect(() => {
     Promise.all([api.listStations(), api.listDrivers(), api.listAgents(), api.listFields()])
@@ -77,11 +95,9 @@ export default function CreateChallan({ companyHeader }) {
   const totals = useMemo(() => {
     const sumPackages = items.reduce((s, i) => s + (Number(i.packages) || 0), 0);
     const sumWeight = items.reduce((s, i) => s + (Number(i.weight) || 0), 0);
-    const sumByRate = items.reduce((s, i) => s + (Number(i.total_by_rate) || 0), 0);
-    const sumByPackages = items.reduce((s, i) => s + (Number(i.total_by_packages) || 0), 0);
+    const sumTotal = items.reduce((s, i) => s + (Number(i.total_amount) || 0), 0);
     const sumReceived = items.reduce((s, i) => s + (Number(i.payment_received) || 0), 0);
-    const basis = sumByRate > 0 ? sumByRate : sumByPackages;
-    return { sumPackages, sumWeight, sumByRate, sumByPackages, sumReceived, balanceLeft: basis - sumReceived };
+    return { sumPackages, sumWeight, sumTotal, sumReceived, balanceLeft: sumTotal - sumReceived };
   }, [items]);
 
   function updateItem(index, key, value) {
@@ -92,7 +108,7 @@ export default function CreateChallan({ companyHeader }) {
           const field = key.slice(7);
           return { ...row, custom_fields: { ...row.custom_fields, [field]: value } };
         }
-        return recalc({ ...row, [key]: value });
+        return withDerived({ ...row, [key]: value, total_amount: 0 });
       })
     );
   }
@@ -100,7 +116,7 @@ export default function CreateChallan({ companyHeader }) {
   function addItem() {
     setItems((rows) => [
       ...rows,
-      { ...blankItem(challanDate, customFields), serial_number: rows.length + 1 },
+      { ...blankItem(challanDate, customFields, agentName), serial_number: rows.length + 1 },
     ]);
   }
 
@@ -112,50 +128,73 @@ export default function CreateChallan({ companyHeader }) {
     );
   }
 
-  async function save() {
+  function requestCalc(action) {
+    setPendingAction(action);
+    setCalcOpen(true);
+  }
+
+  async function confirmBasis(basis) {
+    setCalcOpen(false);
+    const nextItems = applyBasis(items, basis);
+    setItems(nextItems);
+    setTotalBasis(basis);
+    if (pendingAction === 'save') {
+      await persist(nextItems, basis);
+    } else if (pendingAction === 'preview') {
+      openPreview(nextItems, basis);
+    }
+    setPendingAction(null);
+  }
+
+  function buildPayload(nextItems, basis) {
+    return {
+      id: savedId || undefined,
+      filename,
+      from_station: fromStation,
+      to_station: toStation,
+      truck_number: truckNumber,
+      driver_name: driverName,
+      agent_name: agentName,
+      challan_date: challanDate,
+      total_basis: basis,
+      items: nextItems.map((item, index) => ({
+        ...item,
+        serial_number: index + 1,
+        payment_received: Number(item.payment_received) || 0,
+      })),
+    };
+  }
+
+  async function persist(nextItems, basis) {
     setErr('');
     setMsg('');
     try {
-      const saved = await api.saveChallan({
-        id: savedId || undefined,
-        filename,
-        from_station: fromStation,
-        to_station: toStation,
-        truck_number: truckNumber,
-        driver_name: driverName,
-        agent_name: agentName,
-        challan_date: challanDate,
-        items: items.map((item, index) => ({
-          ...item,
-          serial_number: index + 1,
-          payment_received: Number(item.payment_received) || 0,
-        })),
-      });
+      const saved = await api.saveChallan(buildPayload(nextItems, basis));
       setSavedId(saved.id);
       setFilename(saved.filename);
+      setItems(saved.items);
+      setTotalBasis(saved.total_basis || basis);
       setMsg(`Challan saved as ${saved.filename}`);
+      return saved;
     } catch (error) {
       setErr(error.message);
+      return null;
     }
   }
 
-  function printPage() {
-    window.print();
+  function openPreview(nextItems, basis) {
+    setPreviewChallan({
+      ...buildPayload(nextItems, basis),
+      items: nextItems,
+    });
+    setPreviewOpen(true);
   }
 
   return (
     <div className="panel stack">
       <h2>Create Challan</h2>
-      <p className="subtitle">Payment Received (col 11) is filled later via Payment Received menu.</p>
       <Message type="error">{err}</Message>
       <Message type="ok">{msg}</Message>
-
-      <div className="print-header">
-        <h3 style={{ margin: 0 }}>{companyHeader || 'SAI ASHOK TRANSPORT'}</h3>
-        <p className="muted" style={{ margin: '0.2rem 0 0' }}>
-          Challan {filename || '—'}
-        </p>
-      </div>
 
       <div className="grid-3">
         <div className="field">
@@ -209,7 +248,7 @@ export default function CreateChallan({ companyHeader }) {
           </select>
         </div>
         <div className="field">
-          <label>Save filename</label>
+          <label>Challan No. / filename</label>
           <input value={filename} onChange={(e) => setFilename(e.target.value.toUpperCase())} />
         </div>
       </div>
@@ -218,11 +257,11 @@ export default function CreateChallan({ companyHeader }) {
         <button className="btn secondary" type="button" onClick={addItem}>
           Add row
         </button>
-        <button className="btn" type="button" onClick={save}>
+        <button className="btn" type="button" onClick={() => requestCalc('save')}>
           Save challan
         </button>
-        <button className="btn secondary" type="button" onClick={printPage}>
-          Print
+        <button className="btn secondary" type="button" onClick={() => requestCalc('preview')}>
+          Print preview
         </button>
       </div>
 
@@ -230,16 +269,16 @@ export default function CreateChallan({ companyHeader }) {
         <table className="sheet">
           <thead>
             <tr>
-              <th>#</th>
-              <th>Date</th>
-              <th>GR No.</th>
-              <th>Party</th>
-              <th>Packages/Nag</th>
-              <th>Contents</th>
+              <th>S.No</th>
+              <th>GR No</th>
+              <th>Sender</th>
+              <th>Receiver</th>
+              <th>Agent</th>
+              <th>No. of Packages</th>
+              <th>Content</th>
               <th>Weight</th>
               <th>Rate</th>
-              <th>Total by Rate</th>
-              <th>Total by Packages</th>
+              <th>Total</th>
               <th>Payment Received</th>
               {customFields.map((f) => (
                 <th key={f.id}>{f.name}</th>
@@ -252,13 +291,20 @@ export default function CreateChallan({ companyHeader }) {
               <tr key={index}>
                 <td>{index + 1}</td>
                 <td>
-                  <input type="date" value={item.item_date} onChange={(e) => updateItem(index, 'item_date', e.target.value)} />
-                </td>
-                <td>
                   <input value={item.gr_number} onChange={(e) => updateItem(index, 'gr_number', e.target.value)} />
                 </td>
                 <td>
                   <input value={item.party_name} onChange={(e) => updateItem(index, 'party_name', e.target.value)} />
+                </td>
+                <td>
+                  <input value={item.receiver} onChange={(e) => updateItem(index, 'receiver', e.target.value)} />
+                </td>
+                <td>
+                  <input
+                    value={item.item_agent}
+                    onChange={(e) => updateItem(index, 'item_agent', e.target.value)}
+                    list="agent-options"
+                  />
                 </td>
                 <td>
                   <input type="number" value={item.packages} onChange={(e) => updateItem(index, 'packages', e.target.value)} />
@@ -272,8 +318,7 @@ export default function CreateChallan({ companyHeader }) {
                 <td>
                   <input type="number" value={item.rate} onChange={(e) => updateItem(index, 'rate', e.target.value)} />
                 </td>
-                <td>{money(item.total_by_rate)}</td>
-                <td>{money(item.total_by_packages)}</td>
+                <td>{money(item.total_amount)}</td>
                 <td className="muted">{money(item.payment_received)}</td>
                 {customFields.map((f) => (
                   <td key={f.id}>
@@ -285,7 +330,7 @@ export default function CreateChallan({ companyHeader }) {
                 ))}
                 <td className="no-print">
                   <button className="btn danger" type="button" onClick={() => removeItem(index)}>
-                    ×
+                    Delete
                   </button>
                 </td>
               </tr>
@@ -293,13 +338,12 @@ export default function CreateChallan({ companyHeader }) {
           </tbody>
           <tfoot>
             <tr>
-              <td colSpan={4}>Totals</td>
+              <td colSpan={5}>Totals</td>
               <td>{money(totals.sumPackages)}</td>
               <td></td>
               <td>{money(totals.sumWeight)}</td>
               <td></td>
-              <td>{money(totals.sumByRate)}</td>
-              <td>{money(totals.sumByPackages)}</td>
+              <td>{money(totals.sumTotal)}</td>
               <td>{money(totals.sumReceived)}</td>
               <td colSpan={customFields.length + 1} className="balance-hl">
                 Balance left: {money(totals.balanceLeft)}
@@ -308,6 +352,47 @@ export default function CreateChallan({ companyHeader }) {
           </tfoot>
         </table>
       </div>
+      <datalist id="agent-options">
+        {agents.map((a) => (
+          <option key={a.id} value={a.name} />
+        ))}
+      </datalist>
+
+      {calcOpen && (
+        <div className="calc-prompt no-print">
+          <div className="calc-card stack">
+            <h3 style={{ margin: 0 }}>Calculate Total</h3>
+            <p className="muted" style={{ margin: 0 }}>
+              Use which formula for Total on this save/print?
+            </p>
+            <div className="row-actions">
+              <button className="btn" type="button" onClick={() => confirmBasis('weight')}>
+                Weight × Rate
+              </button>
+              <button className="btn secondary" type="button" onClick={() => confirmBasis('packages')}>
+                Packages × Rate
+              </button>
+              <button
+                className="btn ghost"
+                type="button"
+                onClick={() => {
+                  setCalcOpen(false);
+                  setPendingAction(null);
+                }}
+              >
+                Cancel
+              </button>
+            </div>
+            {totalBasis && (
+              <p className="muted">Last choice: {totalBasis === 'packages' ? 'Packages × Rate' : 'Weight × Rate'}</p>
+            )}
+          </div>
+        </div>
+      )}
+
+      <PrintPreview open={previewOpen} title="Challan print preview" onClose={() => setPreviewOpen(false)}>
+        <ChallanPrintSheet challan={previewChallan} />
+      </PrintPreview>
     </div>
   );
 }

@@ -44,7 +44,6 @@ export default function Agents() {
   return (
     <div className="panel stack">
       <h2>Input Agent Names</h2>
-      <p className="subtitle">Agents appear in Payment Received, Create Challan, and Reports.</p>
       <Message type="error">{err}</Message>
       <form className="toolbar" onSubmit={add}>
         <div className="field">

@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { api } from '../lib/api';
 import Message from '../components/Message';
+import { DEFAULT_COMPANY_HEADER } from '../lib/letterhead';
 
 const empty = {
   name: '',
@@ -8,7 +9,7 @@ const empty = {
   email_password: '',
   phone: '',
   username: '',
-  company_header: 'SAI ASHOK TRANSPORT',
+  company_header: DEFAULT_COMPANY_HEADER,
   smtp_host: 'smtp.gmail.com',
   smtp_port: 587,
   smtp_secure: false,
@@ -73,9 +74,9 @@ export default function SetupAdmin({ onDone }) {
             <label>Email password *</label>
             <input type="password" value={form.email_password} onChange={set('email_password')} />
           </div>
-          <div className="field">
+          <div className="field" style={{ gridColumn: '1 / -1' }}>
             <label>Company print header</label>
-            <input value={form.company_header} onChange={set('company_header')} />
+            <textarea rows={4} value={form.company_header} onChange={set('company_header')} />
           </div>
           <div className="field">
             <label>SMTP host</label>

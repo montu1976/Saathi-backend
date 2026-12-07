@@ -1,12 +1,22 @@
-import { useEffect, useState } from 'react';
-import { api, money } from '../lib/api';
+import { useEffect, useMemo, useState } from 'react';
+import { api, money, todayISO } from '../lib/api';
 import Message from '../components/Message';
+import PrintPreview from '../components/PrintPreview';
+import ReportPrintSheet from '../components/ReportPrintSheet';
+import { MONTH_NAMES } from '../lib/letterhead';
 
-export default function Reports({ companyHeader }) {
+export default function Reports() {
+  const currentYear = new Date().getFullYear();
+  const years = useMemo(() => {
+    const list = [];
+    for (let y = currentYear + 1; y >= currentYear - 10; y -= 1) list.push(y);
+    return list;
+  }, [currentYear]);
+
   const [stations, setStations] = useState([]);
   const [agents, setAgents] = useState([]);
   const [filters, setFilters] = useState({
-    date_from: '',
+    date_from: todayISO(),
     date_to: '',
     party_name: '',
     agent_name: '',
@@ -14,8 +24,11 @@ export default function Reports({ companyHeader }) {
     station_name: '',
     truck_number: '',
   });
+  const [monthYear, setMonthYear] = useState(String(currentYear));
+  const [monthNum, setMonthNum] = useState('');
   const [rows, setRows] = useState([]);
   const [err, setErr] = useState('');
+  const [previewOpen, setPreviewOpen] = useState(false);
 
   useEffect(() => {
     Promise.all([api.listStations(), api.listAgents()])
@@ -25,6 +38,14 @@ export default function Reports({ companyHeader }) {
       })
       .catch((e) => setErr(e.message));
   }, []);
+
+  useEffect(() => {
+    if (monthYear && monthNum) {
+      setFilters((f) => ({ ...f, month: `${monthYear}-${monthNum}` }));
+    } else {
+      setFilters((f) => ({ ...f, month: '' }));
+    }
+  }, [monthYear, monthNum]);
 
   const set = (key) => (e) => setFilters((f) => ({ ...f, [key]: e.target.value }));
 
@@ -40,20 +61,40 @@ export default function Reports({ companyHeader }) {
   return (
     <div className="panel stack">
       <h2>Generate Reports</h2>
-      <p className="subtitle">Filter by date range, party, agent, month, station, or truck number.</p>
       <Message type="error">{err}</Message>
       <div className="toolbar no-print">
         <div className="field">
-          <label>From date</label>
+          <label>Date From</label>
           <input type="date" value={filters.date_from} onChange={set('date_from')} />
         </div>
         <div className="field">
-          <label>To date</label>
+          <label>Date To</label>
           <input type="date" value={filters.date_to} onChange={set('date_to')} />
         </div>
-        <div className="field">
+        <div className="field month-picker">
           <label>Month</label>
-          <input type="month" value={filters.month} onChange={set('month')} />
+          <select value={monthYear} onChange={(e) => setMonthYear(e.target.value)}>
+            {years.map((y) => (
+              <option key={y} value={y}>
+                {y}
+              </option>
+            ))}
+          </select>
+          <div className="month-grid">
+            {MONTH_NAMES.map((name, index) => {
+              const value = String(index + 1).padStart(2, '0');
+              return (
+                <button
+                  key={name}
+                  type="button"
+                  className={`btn month-btn ${monthNum === value ? 'active' : ''}`}
+                  onClick={() => setMonthNum((prev) => (prev === value ? '' : value))}
+                >
+                  {name.slice(0, 3)}
+                </button>
+              );
+            })}
+          </div>
         </div>
         <div className="field">
           <label>Party name</label>
@@ -84,34 +125,31 @@ export default function Reports({ companyHeader }) {
         <button className="btn" type="button" onClick={run}>
           Run report
         </button>
-        <button className="btn secondary" type="button" onClick={() => window.print()}>
-          Print
+        <button className="btn secondary" type="button" onClick={() => setPreviewOpen(true)} disabled={!rows.length}>
+          Print preview
         </button>
-      </div>
-
-      <div className="print-header">
-        <h3 style={{ margin: 0 }}>{companyHeader || 'SAI ASHOK TRANSPORT'}</h3>
-        <p className="muted">Challan report</p>
       </div>
 
       <div className="table-wrap">
         <table className="sheet">
           <thead>
             <tr>
-              <th>Filename</th>
+              <th>S.No</th>
+              <th>Challan No</th>
               <th>Date</th>
               <th>From</th>
               <th>To</th>
               <th>Truck</th>
               <th>Driver</th>
               <th>Agent</th>
-              <th>Amount</th>
+              <th>Total</th>
               <th>Received</th>
             </tr>
           </thead>
           <tbody>
-            {rows.map((r) => (
+            {rows.map((r, index) => (
               <tr key={r.id}>
+                <td>{index + 1}</td>
                 <td>{r.filename}</td>
                 <td>{r.challan_date}</td>
                 <td>{r.from_station}</td>
@@ -125,14 +163,18 @@ export default function Reports({ companyHeader }) {
             ))}
             {!rows.length && (
               <tr>
-                <td colSpan={9} className="muted">
-                  No rows. Adjust filters and run report.
+                <td colSpan={10} className="muted">
+                  No rows.
                 </td>
               </tr>
             )}
           </tbody>
         </table>
       </div>
+
+      <PrintPreview open={previewOpen} title="Report print preview" onClose={() => setPreviewOpen(false)}>
+        <ReportPrintSheet rows={rows} filters={filters} />
+      </PrintPreview>
     </div>
   );
 }

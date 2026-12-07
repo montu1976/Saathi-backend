@@ -50,9 +50,6 @@ export default function PaymentReceived() {
   return (
     <div className="panel stack">
       <h2>Payment Received</h2>
-      <p className="subtitle">
-        Station + date apply the amount into Payment Received (field 11) on the matching challan. At least Station or Agent is required.
-      </p>
       <Message type="error">{err}</Message>
       <Message type="ok">{msg}</Message>
       <form className="toolbar" onSubmit={submit}>

@@ -1,8 +1,10 @@
 import { useEffect, useMemo, useState } from 'react';
 import { api, money, todayISO } from '../lib/api';
 import Message from '../components/Message';
+import PrintPreview from '../components/PrintPreview';
+import ChallanPrintSheet from '../components/ChallanPrintSheet';
 
-function recalc(item) {
+function withDerived(item) {
   const weight = Number(item.weight) || 0;
   const rate = Number(item.rate) || 0;
   const packages = Number(item.packages) || 0;
@@ -13,20 +15,36 @@ function recalc(item) {
   };
 }
 
-export default function EditChallan({ companyHeader }) {
+function applyBasis(items, basis) {
+  return items.map((item, index) => {
+    const derived = withDerived(item);
+    return {
+      ...derived,
+      serial_number: index + 1,
+      total_amount: basis === 'packages' ? derived.total_by_packages : derived.total_by_rate,
+    };
+  });
+}
+
+export default function EditChallan() {
   const [stations, setStations] = useState([]);
+  const [agents, setAgents] = useState([]);
   const [station, setStation] = useState('');
   const [date, setDate] = useState(todayISO());
   const [challan, setChallan] = useState(null);
   const [customFields, setCustomFields] = useState([]);
   const [err, setErr] = useState('');
   const [msg, setMsg] = useState('');
+  const [calcOpen, setCalcOpen] = useState(false);
+  const [pendingAction, setPendingAction] = useState(null);
+  const [previewOpen, setPreviewOpen] = useState(false);
 
   useEffect(() => {
-    Promise.all([api.listStations(), api.listFields()])
-      .then(([s, f]) => {
+    Promise.all([api.listStations(), api.listFields(), api.listAgents()])
+      .then(([s, f, a]) => {
         setStations(s);
         setCustomFields(f);
+        setAgents(a);
       })
       .catch((e) => setErr(e.message));
   }, []);
@@ -52,11 +70,9 @@ export default function EditChallan({ companyHeader }) {
     const items = challan.items || [];
     const sumPackages = items.reduce((s, i) => s + (Number(i.packages) || 0), 0);
     const sumWeight = items.reduce((s, i) => s + (Number(i.weight) || 0), 0);
-    const sumByRate = items.reduce((s, i) => s + (Number(i.total_by_rate) || 0), 0);
-    const sumByPackages = items.reduce((s, i) => s + (Number(i.total_by_packages) || 0), 0);
+    const sumTotal = items.reduce((s, i) => s + (Number(i.total_amount) || 0), 0);
     const sumReceived = items.reduce((s, i) => s + (Number(i.payment_received) || 0), 0);
-    const basis = sumByRate > 0 ? sumByRate : sumByPackages;
-    return { sumPackages, sumWeight, sumByRate, sumByPackages, sumReceived, balanceLeft: basis - sumReceived };
+    return { sumPackages, sumWeight, sumTotal, sumReceived, balanceLeft: sumTotal - sumReceived };
   }, [challan]);
 
   function updateHeader(key, value) {
@@ -72,16 +88,67 @@ export default function EditChallan({ companyHeader }) {
           const field = key.slice(7);
           return { ...row, custom_fields: { ...(row.custom_fields || {}), [field]: value } };
         }
-        return recalc({ ...row, [key]: value });
+        return withDerived({ ...row, [key]: value, total_amount: key === 'total_amount' ? value : 0 });
       }),
     }));
   }
 
-  async function save() {
+  function addItem() {
+    setChallan((c) => ({
+      ...c,
+      items: [
+        ...(c.items || []),
+        {
+          serial_number: (c.items || []).length + 1,
+          item_date: c.challan_date || todayISO(),
+          gr_number: '',
+          party_name: '',
+          receiver: '',
+          item_agent: c.agent_name || '',
+          packages: '',
+          contents: '',
+          weight: '',
+          rate: '',
+          total_amount: 0,
+          payment_received: 0,
+          custom_fields: {},
+        },
+      ],
+    }));
+  }
+
+  function removeItem(index) {
+    setChallan((c) => ({
+      ...c,
+      items: (c.items || [])
+        .filter((_, i) => i !== index)
+        .map((row, i) => ({ ...row, serial_number: i + 1 })),
+    }));
+  }
+
+  function requestCalc(action) {
+    setPendingAction(action);
+    setCalcOpen(true);
+  }
+
+  async function confirmBasis(basis) {
+    setCalcOpen(false);
+    const nextItems = applyBasis(challan.items || [], basis);
+    const next = { ...challan, total_basis: basis, items: nextItems };
+    setChallan(next);
+    if (pendingAction === 'save') {
+      await persist(next);
+    } else if (pendingAction === 'preview') {
+      setPreviewOpen(true);
+    }
+    setPendingAction(null);
+  }
+
+  async function persist(payload) {
     setErr('');
     setMsg('');
     try {
-      const saved = await api.saveChallan(challan);
+      const saved = await api.saveChallan(payload);
       setChallan(saved);
       setMsg(`Saved ${saved.filename}`);
     } catch (error) {
@@ -92,7 +159,6 @@ export default function EditChallan({ companyHeader }) {
   return (
     <div className="panel stack">
       <h2>Edit / View / Print Challan</h2>
-      <p className="subtitle">Lookup by station name + date.</p>
       <div className="toolbar no-print">
         <div className="field">
           <label>Station (From)</label>
@@ -110,11 +176,14 @@ export default function EditChallan({ companyHeader }) {
         <button className="btn" type="button" onClick={lookup}>
           Open
         </button>
-        <button className="btn secondary" type="button" onClick={save} disabled={!challan}>
+        <button className="btn secondary" type="button" onClick={() => requestCalc('save')} disabled={!challan}>
           Save changes
         </button>
-        <button className="btn secondary" type="button" onClick={() => window.print()} disabled={!challan}>
-          Print
+        <button className="btn secondary" type="button" onClick={() => requestCalc('preview')} disabled={!challan}>
+          Print preview
+        </button>
+        <button className="btn ghost" type="button" onClick={addItem} disabled={!challan}>
+          Add row
         </button>
       </div>
       <Message type="error">{err}</Message>
@@ -122,13 +191,11 @@ export default function EditChallan({ companyHeader }) {
 
       {challan && (
         <div className="stack">
-          <div className="print-header">
-            <h3 style={{ margin: 0 }}>{companyHeader || 'SAI ASHOK TRANSPORT'}</h3>
-            <p className="muted" style={{ margin: '0.2rem 0 0' }}>
-              Challan {challan.filename}
-            </p>
-          </div>
           <div className="grid-3">
+            <div className="field">
+              <label>Challan No.</label>
+              <input value={challan.filename || ''} onChange={(e) => updateHeader('filename', e.target.value)} />
+            </div>
             <div className="field">
               <label>From</label>
               <input value={challan.from_station} onChange={(e) => updateHeader('from_station', e.target.value)} />
@@ -158,20 +225,21 @@ export default function EditChallan({ companyHeader }) {
             <table className="sheet">
               <thead>
                 <tr>
-                  <th>#</th>
-                  <th>Date</th>
-                  <th>GR</th>
-                  <th>Party</th>
+                  <th>S.No</th>
+                  <th>GR No</th>
+                  <th>Sender</th>
+                  <th>Receiver</th>
+                  <th>Agent</th>
                   <th>Packages</th>
-                  <th>Contents</th>
+                  <th>Content</th>
                   <th>Weight</th>
                   <th>Rate</th>
-                  <th>By Rate</th>
-                  <th>By Packages</th>
+                  <th>Total</th>
                   <th>Payment Recd</th>
                   {customFields.map((f) => (
                     <th key={f.id}>{f.name}</th>
                   ))}
+                  <th className="no-print"></th>
                 </tr>
               </thead>
               <tbody>
@@ -179,13 +247,20 @@ export default function EditChallan({ companyHeader }) {
                   <tr key={item.id || index}>
                     <td>{index + 1}</td>
                     <td>
-                      <input type="date" value={item.item_date} onChange={(e) => updateItem(index, 'item_date', e.target.value)} />
-                    </td>
-                    <td>
                       <input value={item.gr_number || ''} onChange={(e) => updateItem(index, 'gr_number', e.target.value)} />
                     </td>
                     <td>
                       <input value={item.party_name || ''} onChange={(e) => updateItem(index, 'party_name', e.target.value)} />
+                    </td>
+                    <td>
+                      <input value={item.receiver || ''} onChange={(e) => updateItem(index, 'receiver', e.target.value)} />
+                    </td>
+                    <td>
+                      <input
+                        value={item.item_agent || ''}
+                        onChange={(e) => updateItem(index, 'item_agent', e.target.value)}
+                        list="edit-agent-options"
+                      />
                     </td>
                     <td>
                       <input type="number" value={item.packages} onChange={(e) => updateItem(index, 'packages', e.target.value)} />
@@ -199,8 +274,7 @@ export default function EditChallan({ companyHeader }) {
                     <td>
                       <input type="number" value={item.rate} onChange={(e) => updateItem(index, 'rate', e.target.value)} />
                     </td>
-                    <td>{money(item.total_by_rate)}</td>
-                    <td>{money(item.total_by_packages)}</td>
+                    <td>{money(item.total_amount)}</td>
                     <td>{money(item.payment_received)}</td>
                     {customFields.map((f) => (
                       <td key={f.id}>
@@ -210,19 +284,23 @@ export default function EditChallan({ companyHeader }) {
                         />
                       </td>
                     ))}
+                    <td className="no-print">
+                      <button className="btn danger" type="button" onClick={() => removeItem(index)}>
+                        Delete
+                      </button>
+                    </td>
                   </tr>
                 ))}
               </tbody>
               {totals && (
                 <tfoot>
                   <tr>
-                    <td colSpan={4}>Totals</td>
+                    <td colSpan={5}>Totals</td>
                     <td>{money(totals.sumPackages)}</td>
                     <td></td>
                     <td>{money(totals.sumWeight)}</td>
                     <td></td>
-                    <td>{money(totals.sumByRate)}</td>
-                    <td>{money(totals.sumByPackages)}</td>
+                    <td>{money(totals.sumTotal)}</td>
                     <td>{money(totals.sumReceived)}</td>
                     <td colSpan={Math.max(customFields.length, 1)} className="balance-hl">
                       Balance left: {money(totals.balanceLeft)}
@@ -232,8 +310,46 @@ export default function EditChallan({ companyHeader }) {
               )}
             </table>
           </div>
+          <datalist id="edit-agent-options">
+            {agents.map((a) => (
+              <option key={a.id} value={a.name} />
+            ))}
+          </datalist>
         </div>
       )}
+
+      {calcOpen && (
+        <div className="calc-prompt no-print">
+          <div className="calc-card stack">
+            <h3 style={{ margin: 0 }}>Calculate Total</h3>
+            <p className="muted" style={{ margin: 0 }}>
+              Use which formula for Total?
+            </p>
+            <div className="row-actions">
+              <button className="btn" type="button" onClick={() => confirmBasis('weight')}>
+                Weight × Rate
+              </button>
+              <button className="btn secondary" type="button" onClick={() => confirmBasis('packages')}>
+                Packages × Rate
+              </button>
+              <button
+                className="btn ghost"
+                type="button"
+                onClick={() => {
+                  setCalcOpen(false);
+                  setPendingAction(null);
+                }}
+              >
+                Cancel
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      <PrintPreview open={previewOpen} title="Challan print preview" onClose={() => setPreviewOpen(false)}>
+        <ChallanPrintSheet challan={challan} />
+      </PrintPreview>
     </div>
   );
 }

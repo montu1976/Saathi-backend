@@ -24,7 +24,7 @@ export default function Stations() {
     try {
       setRows(await api.addStation({ name, type }));
       setName('');
-      setMsg('Station added. Available in From/To dropdowns on Create Challan.');
+      setMsg('Station added.');
     } catch (error) {
       setErr(error.message);
     }
@@ -38,7 +38,6 @@ export default function Stations() {
   return (
     <div className="panel stack">
       <h2>Input Station Names</h2>
-      <p className="subtitle">Stations feed From Station and To Station dropdowns when creating challans.</p>
       <Message type="error">{err}</Message>
       <Message type="ok">{msg}</Message>
       <form className="toolbar" onSubmit={add}>
