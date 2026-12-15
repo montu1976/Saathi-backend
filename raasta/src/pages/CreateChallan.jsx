@@ -28,23 +28,28 @@ function blankItem(date, customFields, agentName = '') {
   };
 }
 
-function withDerived(item) {
+function withDerived(item, basis = null) {
   const weight = Number(item.weight) || 0;
   const rate = Number(item.rate) || 0;
   const packages = Number(item.packages) || 0;
+  const total_by_rate = weight * rate;
+  const total_by_packages = packages * rate;
+  let total_amount = Number(item.total_amount) || 0;
+  if (basis === 'packages') total_amount = total_by_packages;
+  else if (basis === 'weight') total_amount = total_by_rate;
   return {
     ...item,
-    total_by_rate: weight * rate,
-    total_by_packages: packages * rate,
+    total_by_rate,
+    total_by_packages,
+    total_amount,
   };
 }
 
 function applyBasis(items, basis) {
-  return items.map((item, index) => {
-    const derived = withDerived(item);
-    const total_amount = basis === 'packages' ? derived.total_by_packages : derived.total_by_rate;
-    return { ...derived, serial_number: index + 1, total_amount };
-  });
+  return items.map((item, index) => ({
+    ...withDerived(item, basis),
+    serial_number: index + 1,
+  }));
 }
 
 export default function CreateChallan() {
@@ -60,7 +65,8 @@ export default function CreateChallan() {
   const [challanDate, setChallanDate] = useState(todayISO());
   const [items, setItems] = useState([blankItem(todayISO(), [])]);
   const [filename, setFilename] = useState('');
-  const [totalBasis, setTotalBasis] = useState('weight');
+  const [totalBasis, setTotalBasis] = useState(null);
+  const [basisChosen, setBasisChosen] = useState(false);
   const [err, setErr] = useState('');
   const [msg, setMsg] = useState('');
   const [savedId, setSavedId] = useState(null);
@@ -108,7 +114,8 @@ export default function CreateChallan() {
           const field = key.slice(7);
           return { ...row, custom_fields: { ...row.custom_fields, [field]: value } };
         }
-        return withDerived({ ...row, [key]: value, total_amount: 0 });
+        const next = { ...row, [key]: value };
+        return withDerived(next, basisChosen ? totalBasis : null);
       })
     );
   }
@@ -128,22 +135,34 @@ export default function CreateChallan() {
     );
   }
 
-  function requestCalc(action) {
+  function runWithBasis(action, basis, sourceItems = items) {
+    const nextItems = applyBasis(sourceItems, basis);
+    setItems(nextItems);
+    setTotalBasis(basis);
+    setBasisChosen(true);
+    if (action === 'save') return persist(nextItems, basis);
+    if (action === 'preview') {
+      openPreview(nextItems, basis);
+      return null;
+    }
+    return null;
+  }
+
+  function requestAction(action) {
+    setErr('');
+    if (basisChosen && totalBasis) {
+      runWithBasis(action, totalBasis);
+      return;
+    }
     setPendingAction(action);
     setCalcOpen(true);
   }
 
   async function confirmBasis(basis) {
     setCalcOpen(false);
-    const nextItems = applyBasis(items, basis);
-    setItems(nextItems);
-    setTotalBasis(basis);
-    if (pendingAction === 'save') {
-      await persist(nextItems, basis);
-    } else if (pendingAction === 'preview') {
-      openPreview(nextItems, basis);
-    }
+    const action = pendingAction;
     setPendingAction(null);
+    await runWithBasis(action, basis);
   }
 
   function buildPayload(nextItems, basis) {
@@ -174,6 +193,7 @@ export default function CreateChallan() {
       setFilename(saved.filename);
       setItems(saved.items);
       setTotalBasis(saved.total_basis || basis);
+      setBasisChosen(true);
       setMsg(`Challan saved as ${saved.filename}`);
       return saved;
     } catch (error) {
@@ -188,6 +208,22 @@ export default function CreateChallan() {
       items: nextItems,
     });
     setPreviewOpen(true);
+  }
+
+  function startNew() {
+    setSavedId(null);
+    setFilename('');
+    setFromStation('');
+    setToStation('');
+    setTruckNumber('');
+    setDriverName('');
+    setAgentName('');
+    setChallanDate(todayISO());
+    setItems([blankItem(todayISO(), customFields)]);
+    setTotalBasis(null);
+    setBasisChosen(false);
+    setMsg('');
+    setErr('');
   }
 
   return (
@@ -257,12 +293,20 @@ export default function CreateChallan() {
         <button className="btn secondary" type="button" onClick={addItem}>
           Add row
         </button>
-        <button className="btn" type="button" onClick={() => requestCalc('save')}>
+        <button className="btn" type="button" onClick={() => requestAction('save')}>
           Save challan
         </button>
-        <button className="btn secondary" type="button" onClick={() => requestCalc('preview')}>
+        <button className="btn secondary" type="button" onClick={() => requestAction('preview')}>
           Print preview
         </button>
+        <button className="btn ghost" type="button" onClick={startNew}>
+          New challan
+        </button>
+        {basisChosen && (
+          <span className="muted">
+            Total uses {totalBasis === 'packages' ? 'Packages × Rate' : 'Weight × Rate'}
+          </span>
+        )}
       </div>
 
       <div className="table-wrap">
@@ -363,7 +407,7 @@ export default function CreateChallan() {
           <div className="calc-card stack">
             <h3 style={{ margin: 0 }}>Calculate Total</h3>
             <p className="muted" style={{ margin: 0 }}>
-              Use which formula for Total on this save/print?
+              Choose once for this challan: Weight × Rate or Packages × Rate.
             </p>
             <div className="row-actions">
               <button className="btn" type="button" onClick={() => confirmBasis('weight')}>
@@ -383,9 +427,6 @@ export default function CreateChallan() {
                 Cancel
               </button>
             </div>
-            {totalBasis && (
-              <p className="muted">Last choice: {totalBasis === 'packages' ? 'Packages × Rate' : 'Weight × Rate'}</p>
-            )}
           </div>
         </div>
       )}

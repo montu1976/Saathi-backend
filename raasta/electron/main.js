@@ -98,6 +98,10 @@ function registerIpc() {
   ipcMain.handle('challans:find', wrap(async (payload) =>
     db.findChallanByStationDate(payload.station, payload.date)
   ));
+  ipcMain.handle('challans:findByAgent', wrap(async (payload) =>
+    db.findChallanByAgentDate(payload.agent, payload.date)
+  ));
+  ipcMain.handle('challans:listByMonth', wrap(async (month) => db.listChallansByMonth(month)));
   ipcMain.handle('challans:search', wrap(async (filters) => db.searchChallans(filters || {})));
 
   ipcMain.handle('payments:receive', wrap(async (payload) => db.applyPaymentReceived(payload || {})));
@@ -114,14 +118,49 @@ function registerIpc() {
     'backup:exportZip',
     wrap(async () => {
       const { canceled, filePath } = await dialog.showSaveDialog(mainWindow, {
-        title: 'Export Raasta data',
-        defaultPath: `raasta-backup-${new Date().toISOString().slice(0, 10)}.zip`,
+        title: 'Export Raasta full backup',
+        defaultPath: `raasta-full-backup-${new Date().toISOString().slice(0, 10)}.zip`,
         filters: [{ name: 'Zip', extensions: ['zip'] }],
       });
       if (canceled || !filePath) return { canceled: true };
       await backup.writeBackupZip(filePath);
       return { canceled: false, path: filePath };
     })
+  );
+
+  ipcMain.handle(
+    'backup:chooseFolder',
+    wrap(async () => {
+      const { canceled, filePaths } = await dialog.showOpenDialog(mainWindow, {
+        title: 'Choose folder for backup files',
+        properties: ['openDirectory', 'createDirectory'],
+      });
+      if (canceled || !filePaths?.length) return { canceled: true };
+      return { canceled: false, path: filePaths[0] };
+    })
+  );
+
+  ipcMain.handle(
+    'backup:chooseRestoreFile',
+    wrap(async () => {
+      const { canceled, filePaths } = await dialog.showOpenDialog(mainWindow, {
+        title: 'Choose Raasta full backup to restore',
+        properties: ['openFile'],
+        filters: [{ name: 'Raasta backup', extensions: ['zip'] }],
+      });
+      if (canceled || !filePaths?.length) return { canceled: true };
+      return { canceled: false, path: filePaths[0] };
+    })
+  );
+
+  ipcMain.handle(
+    'backup:create',
+    wrap(async (payload) => backup.createBackup(payload || {}))
+  );
+
+  ipcMain.handle(
+    'backup:restore',
+    wrap(async (payload) => backup.restoreFromFile(payload?.path))
   );
 
   ipcMain.handle('backup:emailNow', wrap(async () => backup.emailBackup()));

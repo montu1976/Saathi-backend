@@ -71,9 +71,29 @@ app.whenReady().then(async () => {
     const st = db.getDriverStatement(driver.id, '2026-10');
     if (st.totals.receivedAsSalary !== 500) throw new Error('salary');
     if (st.totals.balanceSalaryLeft !== 19500) throw new Error('bal sal');
-    const buf = await backup.buildBackupZipBuffer();
-    if (!buf.length) throw new Error('zip empty');
-    console.log('SMOKE_OK', JSON.stringify({ fn, balance: after.totals.balanceLeft, zip: buf.length }));
+    const byAgent = db.findChallanByAgentDate('Ramesh', '2026-10-15');
+    if (!byAgent || byAgent.id !== challan.id) throw new Error('agent find');
+    const monthRows = db.listChallansByMonth('2026-10');
+    if (!monthRows.length) throw new Error('month list');
+    const outDir = path.join(tmp, 'backups');
+    const written = await backup.writeBackupBundle({ folderPath: outDir });
+    if (!fs.existsSync(written.summaryPath) || !fs.existsSync(written.fullPath)) {
+      throw new Error('backup bundle missing');
+    }
+    const restored = await backup.restoreFromFile(written.fullPath);
+    if (!restored.ok) throw new Error('restore failed');
+    const again = db.getChallan(challan.id);
+    if (!again || again.filename !== '1510NAA26') throw new Error('restore data');
+    console.log(
+      'SMOKE_OK',
+      JSON.stringify({
+        fn,
+        balance: after.totals.balanceLeft,
+        month: monthRows.length,
+        summary: written.summaryName,
+        full: written.fullName,
+      })
+    );
     app.exit(0);
   } catch (err) {
     console.error('SMOKE_FAIL', err);

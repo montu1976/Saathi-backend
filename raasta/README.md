@@ -54,13 +54,15 @@ npm run dist:dir
 - First-run admin profile (email, email password, name, phone, username) + Settings
 - CHALLAN / DRIVERS top menus
 - Stations, agents, drivers CRUD (ID proof upload)
-- Create / edit challan with Weight×Rate or Packages×Rate prompt, Total column, add/delete rows, highlighted Balance left
-- Letterhead print preview (challan + reports) matching SAI ASHOK TRANSPORT CO. invoice layout
+- Create challan: ask **once** for Weight×Rate vs Packages×Rate (not again on edit/save/print)
+- Edit/View/Print: station+date, **OR** month list (clickable), and agent+date; wide table scroll + View details
+- Letterhead print preview; Print uses the same layout via a dedicated print frame
 - Payment Received → fills Payment Received column by station + date
 - Driver payments (Driver grid + Company mode) and monthly View Driver statement
 - Admin Edit Fields (password `admin`) for future challans
 - Reports: Date From defaults to today; month = year dropdown + month buttons
-- Export all tables as CSV zip; Sunday SMTP email backup (`data backup of raasta`)
+- CHALLAN → Backup: Upload (restore) or Backup data (email and/or folder) producing **two** zips — summary CSV (agents/parties/payments) + full restore backup
+- Sunday SMTP email backup (`data backup of raasta`)
 
 ## Sunday backup notes
 

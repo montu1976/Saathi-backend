@@ -321,6 +321,42 @@ table.sheet input[type='date']::-webkit-calendar-picker-indicator {
   border-radius: 12px;
 }
 
+.table-scroll-x {
+  overflow-x: auto;
+  max-width: 100%;
+}
+
+.table-scroll-hint {
+  font-size: 0.85rem;
+}
+
+table.sheet.wide-sheet {
+  min-width: 1400px;
+}
+
+table.sheet.clickable-rows tbody tr {
+  cursor: pointer;
+}
+
+table.sheet.clickable-rows tbody tr:hover {
+  background: rgba(61, 123, 253, 0.12);
+}
+
+.or-sep {
+  display: inline-flex;
+  align-items: center;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  color: var(--muted);
+  padding: 0 0.35rem 0.15rem;
+  align-self: end;
+  margin-bottom: 0.35rem;
+}
+
+.lookup-bar {
+  align-items: end;
+}
+
 table.sheet {
   width: 100%;
   border-collapse: collapse;
@@ -378,6 +414,7 @@ table.sheet tfoot td {
   padding: 0.7rem 0.85rem;
   border-radius: 10px;
   border: 1px solid var(--line);
+  white-space: pre-wrap;
 }
 
 .msg.error {

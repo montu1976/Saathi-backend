@@ -3,41 +3,53 @@ import { api, money, todayISO } from '../lib/api';
 import Message from '../components/Message';
 import PrintPreview from '../components/PrintPreview';
 import ChallanPrintSheet from '../components/ChallanPrintSheet';
+import { MONTH_NAMES } from '../lib/letterhead';
 
-function withDerived(item) {
+function withDerived(item, basis = 'weight') {
   const weight = Number(item.weight) || 0;
   const rate = Number(item.rate) || 0;
   const packages = Number(item.packages) || 0;
+  const total_by_rate = weight * rate;
+  const total_by_packages = packages * rate;
+  const total_amount = basis === 'packages' ? total_by_packages : total_by_rate;
   return {
     ...item,
-    total_by_rate: weight * rate,
-    total_by_packages: packages * rate,
+    total_by_rate,
+    total_by_packages,
+    total_amount,
   };
 }
 
-function applyBasis(items, basis) {
-  return items.map((item, index) => {
-    const derived = withDerived(item);
-    return {
-      ...derived,
-      serial_number: index + 1,
-      total_amount: basis === 'packages' ? derived.total_by_packages : derived.total_by_rate,
-    };
-  });
+function applyStoredBasis(items, basis) {
+  const mode = basis === 'packages' ? 'packages' : 'weight';
+  return (items || []).map((item, index) => ({
+    ...withDerived(item, mode),
+    serial_number: index + 1,
+  }));
 }
 
 export default function EditChallan() {
+  const currentYear = new Date().getFullYear();
+  const years = useMemo(() => {
+    const list = [];
+    for (let y = currentYear + 1; y >= currentYear - 10; y -= 1) list.push(y);
+    return list;
+  }, [currentYear]);
+
   const [stations, setStations] = useState([]);
   const [agents, setAgents] = useState([]);
   const [station, setStation] = useState('');
   const [date, setDate] = useState(todayISO());
+  const [agentFilter, setAgentFilter] = useState('');
+  const [monthYear, setMonthYear] = useState(String(currentYear));
+  const [monthNum, setMonthNum] = useState('');
+  const [monthList, setMonthList] = useState([]);
   const [challan, setChallan] = useState(null);
   const [customFields, setCustomFields] = useState([]);
   const [err, setErr] = useState('');
   const [msg, setMsg] = useState('');
-  const [calcOpen, setCalcOpen] = useState(false);
-  const [pendingAction, setPendingAction] = useState(null);
   const [previewOpen, setPreviewOpen] = useState(false);
+  const [detailsItem, setDetailsItem] = useState(null);
 
   useEffect(() => {
     Promise.all([api.listStations(), api.listFields(), api.listAgents()])
@@ -49,9 +61,25 @@ export default function EditChallan() {
       .catch((e) => setErr(e.message));
   }, []);
 
-  async function lookup() {
+  useEffect(() => {
+    if (!monthYear || !monthNum) {
+      setMonthList([]);
+      return;
+    }
+    const month = `${monthYear}-${monthNum}`;
+    api
+      .listChallansByMonth(month)
+      .then(setMonthList)
+      .catch((e) => setErr(e.message));
+  }, [monthYear, monthNum]);
+
+  async function lookupByStationDate() {
     setErr('');
     setMsg('');
+    if (!station || !date) {
+      setErr('Select station and date.');
+      return;
+    }
     try {
       const found = await api.findChallan(station, date);
       if (!found) {
@@ -60,6 +88,37 @@ export default function EditChallan() {
         return;
       }
       setChallan(found);
+    } catch (error) {
+      setErr(error.message);
+    }
+  }
+
+  async function lookupByAgentDate() {
+    setErr('');
+    setMsg('');
+    if (!agentFilter || !date) {
+      setErr('Select agent and date.');
+      return;
+    }
+    try {
+      const found = await api.findChallanByAgent(agentFilter, date);
+      if (!found) {
+        setChallan(null);
+        setErr('No challan found for that agent and date.');
+        return;
+      }
+      setChallan(found);
+    } catch (error) {
+      setErr(error.message);
+    }
+  }
+
+  async function openFromList(row) {
+    setErr('');
+    setMsg('');
+    try {
+      const full = await api.getChallan(row.id);
+      setChallan(full);
     } catch (error) {
       setErr(error.message);
     }
@@ -80,17 +139,20 @@ export default function EditChallan() {
   }
 
   function updateItem(index, key, value) {
-    setChallan((c) => ({
-      ...c,
-      items: c.items.map((row, i) => {
-        if (i !== index) return row;
-        if (key.startsWith('custom:')) {
-          const field = key.slice(7);
-          return { ...row, custom_fields: { ...(row.custom_fields || {}), [field]: value } };
-        }
-        return withDerived({ ...row, [key]: value, total_amount: key === 'total_amount' ? value : 0 });
-      }),
-    }));
+    setChallan((c) => {
+      const basis = c.total_basis === 'packages' ? 'packages' : 'weight';
+      return {
+        ...c,
+        items: c.items.map((row, i) => {
+          if (i !== index) return row;
+          if (key.startsWith('custom:')) {
+            const field = key.slice(7);
+            return { ...row, custom_fields: { ...(row.custom_fields || {}), [field]: value } };
+          }
+          return withDerived({ ...row, [key]: value }, basis);
+        }),
+      };
+    });
   }
 
   function addItem() {
@@ -126,27 +188,15 @@ export default function EditChallan() {
     }));
   }
 
-  function requestCalc(action) {
-    setPendingAction(action);
-    setCalcOpen(true);
-  }
-
-  async function confirmBasis(basis) {
-    setCalcOpen(false);
-    const nextItems = applyBasis(challan.items || [], basis);
-    const next = { ...challan, total_basis: basis, items: nextItems };
-    setChallan(next);
-    if (pendingAction === 'save') {
-      await persist(next);
-    } else if (pendingAction === 'preview') {
-      setPreviewOpen(true);
-    }
-    setPendingAction(null);
-  }
-
-  async function persist(payload) {
+  async function save() {
     setErr('');
     setMsg('');
+    const basis = challan.total_basis === 'packages' ? 'packages' : 'weight';
+    const payload = {
+      ...challan,
+      total_basis: basis,
+      items: applyStoredBasis(challan.items || [], basis),
+    };
     try {
       const saved = await api.saveChallan(payload);
       setChallan(saved);
@@ -156,10 +206,22 @@ export default function EditChallan() {
     }
   }
 
+  function openPreview() {
+    const basis = challan.total_basis === 'packages' ? 'packages' : 'weight';
+    const next = {
+      ...challan,
+      total_basis: basis,
+      items: applyStoredBasis(challan.items || [], basis),
+    };
+    setChallan(next);
+    setPreviewOpen(true);
+  }
+
   return (
     <div className="panel stack">
       <h2>Edit / View / Print Challan</h2>
-      <div className="toolbar no-print">
+
+      <div className="toolbar no-print lookup-bar">
         <div className="field">
           <label>Station (From)</label>
           <select value={station} onChange={(e) => setStation(e.target.value)}>
@@ -173,13 +235,92 @@ export default function EditChallan() {
           <label>Date</label>
           <input type="date" value={date} onChange={(e) => setDate(e.target.value)} />
         </div>
-        <button className="btn" type="button" onClick={lookup}>
-          Open
+        <span className="or-sep">OR</span>
+        <div className="field month-picker">
+          <label>Month</label>
+          <select value={monthYear} onChange={(e) => setMonthYear(e.target.value)}>
+            {years.map((y) => (
+              <option key={y} value={y}>
+                {y}
+              </option>
+            ))}
+          </select>
+          <div className="month-grid">
+            {MONTH_NAMES.map((name, index) => {
+              const value = String(index + 1).padStart(2, '0');
+              return (
+                <button
+                  key={name}
+                  type="button"
+                  className={`btn month-btn ${monthNum === value ? 'active' : ''}`}
+                  onClick={() => setMonthNum((prev) => (prev === value ? '' : value))}
+                >
+                  {name.slice(0, 3)}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+        <button className="btn" type="button" onClick={lookupByStationDate}>
+          Open by station + date
         </button>
-        <button className="btn secondary" type="button" onClick={() => requestCalc('save')} disabled={!challan}>
+      </div>
+
+      <div className="toolbar no-print">
+        <div className="field">
+          <label>Agent</label>
+          <select value={agentFilter} onChange={(e) => setAgentFilter(e.target.value)}>
+            <option value="">Select</option>
+            {agents.map((a) => (
+              <option key={a.id}>{a.name}</option>
+            ))}
+          </select>
+        </div>
+        <div className="field">
+          <label>Date</label>
+          <input type="date" value={date} onChange={(e) => setDate(e.target.value)} />
+        </div>
+        <button className="btn secondary" type="button" onClick={lookupByAgentDate}>
+          Open by agent + date
+        </button>
+      </div>
+
+      {monthList.length > 0 && (
+        <div className="table-wrap no-print">
+          <table className="sheet clickable-rows">
+            <thead>
+              <tr>
+                <th>Date</th>
+                <th>Challan No</th>
+                <th>From</th>
+                <th>To</th>
+                <th>Truck</th>
+                <th>Driver</th>
+                <th>Agent</th>
+              </tr>
+            </thead>
+            <tbody>
+              {monthList.map((row) => (
+                <tr key={row.id} onClick={() => openFromList(row)} title="Open challan">
+                  <td>{row.challan_date}</td>
+                  <td>{row.filename}</td>
+                  <td>{row.from_station}</td>
+                  <td>{row.to_station}</td>
+                  <td>{row.truck_number}</td>
+                  <td>{row.driver_name}</td>
+                  <td>{row.agent_name}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+
+      <div className="toolbar no-print">
+        <button className="btn secondary" type="button" onClick={save} disabled={!challan}>
           Save changes
         </button>
-        <button className="btn secondary" type="button" onClick={() => requestCalc('preview')} disabled={!challan}>
+        <button className="btn secondary" type="button" onClick={openPreview} disabled={!challan}>
           Print preview
         </button>
         <button className="btn ghost" type="button" onClick={addItem} disabled={!challan}>
@@ -221,8 +362,10 @@ export default function EditChallan() {
               <input value={challan.agent_name || ''} onChange={(e) => updateHeader('agent_name', e.target.value)} />
             </div>
           </div>
-          <div className="table-wrap">
-            <table className="sheet">
+
+          <div className="table-scroll-hint muted no-print">Scroll horizontally to see all columns, or use View details.</div>
+          <div className="table-wrap table-scroll-x">
+            <table className="sheet wide-sheet">
               <thead>
                 <tr>
                   <th>S.No</th>
@@ -239,6 +382,7 @@ export default function EditChallan() {
                   {customFields.map((f) => (
                     <th key={f.id}>{f.name}</th>
                   ))}
+                  <th className="no-print">Details</th>
                   <th className="no-print"></th>
                 </tr>
               </thead>
@@ -285,6 +429,11 @@ export default function EditChallan() {
                       </td>
                     ))}
                     <td className="no-print">
+                      <button className="btn ghost" type="button" onClick={() => setDetailsItem({ ...item, index })}>
+                        View details
+                      </button>
+                    </td>
+                    <td className="no-print">
                       <button className="btn danger" type="button" onClick={() => removeItem(index)}>
                         Delete
                       </button>
@@ -302,7 +451,7 @@ export default function EditChallan() {
                     <td></td>
                     <td>{money(totals.sumTotal)}</td>
                     <td>{money(totals.sumReceived)}</td>
-                    <td colSpan={Math.max(customFields.length, 1)} className="balance-hl">
+                    <td colSpan={Math.max(customFields.length + 2, 1)} className="balance-hl">
                       Balance left: {money(totals.balanceLeft)}
                     </td>
                   </tr>
@@ -318,31 +467,55 @@ export default function EditChallan() {
         </div>
       )}
 
-      {calcOpen && (
+      {detailsItem && (
         <div className="calc-prompt no-print">
-          <div className="calc-card stack">
-            <h3 style={{ margin: 0 }}>Calculate Total</h3>
-            <p className="muted" style={{ margin: 0 }}>
-              Use which formula for Total?
-            </p>
-            <div className="row-actions">
-              <button className="btn" type="button" onClick={() => confirmBasis('weight')}>
-                Weight × Rate
-              </button>
-              <button className="btn secondary" type="button" onClick={() => confirmBasis('packages')}>
-                Packages × Rate
-              </button>
-              <button
-                className="btn ghost"
-                type="button"
-                onClick={() => {
-                  setCalcOpen(false);
-                  setPendingAction(null);
-                }}
-              >
-                Cancel
-              </button>
+          <div className="calc-card stack" style={{ width: 'min(520px, 100%)' }}>
+            <h3 style={{ margin: 0 }}>Row {detailsItem.index + 1} details</h3>
+            <div className="grid-2">
+              <div>
+                <div className="muted">GR No</div>
+                <div>{detailsItem.gr_number || '—'}</div>
+              </div>
+              <div>
+                <div className="muted">Sender</div>
+                <div>{detailsItem.party_name || '—'}</div>
+              </div>
+              <div>
+                <div className="muted">Receiver</div>
+                <div>{detailsItem.receiver || '—'}</div>
+              </div>
+              <div>
+                <div className="muted">Agent</div>
+                <div>{detailsItem.item_agent || '—'}</div>
+              </div>
+              <div>
+                <div className="muted">Packages</div>
+                <div>{detailsItem.packages || '—'}</div>
+              </div>
+              <div>
+                <div className="muted">Content</div>
+                <div>{detailsItem.contents || '—'}</div>
+              </div>
+              <div>
+                <div className="muted">Weight</div>
+                <div>{detailsItem.weight || '—'}</div>
+              </div>
+              <div>
+                <div className="muted">Rate</div>
+                <div>{detailsItem.rate || '—'}</div>
+              </div>
+              <div>
+                <div className="muted">Total</div>
+                <div>{money(detailsItem.total_amount)}</div>
+              </div>
+              <div>
+                <div className="muted">Payment Received</div>
+                <div>{money(detailsItem.payment_received)}</div>
+              </div>
             </div>
+            <button className="btn secondary" type="button" onClick={() => setDetailsItem(null)}>
+              Close
+            </button>
           </div>
         </div>
       )}

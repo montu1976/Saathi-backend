@@ -399,6 +399,35 @@ function findChallanByStationDate(station, date) {
   return row ? getChallan(row.id) : null;
 }
 
+function findChallanByAgentDate(agent, date) {
+  const row = getDb()
+    .prepare(
+      `SELECT c.id FROM challans c
+       WHERE c.challan_date = ?
+         AND (
+           lower(c.agent_name) = lower(?)
+           OR EXISTS (
+             SELECT 1 FROM challan_items i
+             WHERE i.challan_id = c.id AND lower(i.item_agent) = lower(?)
+           )
+         )
+       ORDER BY c.id DESC LIMIT 1`
+    )
+    .get(date, agent, agent);
+  return row ? getChallan(row.id) : null;
+}
+
+function listChallansByMonth(month) {
+  if (!month || !/^\d{4}-\d{2}$/.test(month)) return [];
+  return getDb()
+    .prepare(
+      `SELECT * FROM challans
+       WHERE strftime('%Y-%m', challan_date) = ?
+       ORDER BY challan_date ASC, id ASC`
+    )
+    .all(month);
+}
+
 function computeChallanTotals(items) {
   const sumPackages = items.reduce((s, i) => s + (Number(i.packages) || 0), 0);
   const sumWeight = items.reduce((s, i) => s + (Number(i.weight) || 0), 0);
@@ -806,8 +835,147 @@ function exportAllTables() {
   for (const table of tables) {
     result[table] = getDb().prepare(`SELECT * FROM ${table}`).all();
   }
-  // Strip email password from admin export? Keep for restore fidelity but document sensitivity.
   return result;
+}
+
+function exportSummaryTables() {
+  const agents = getDb().prepare('SELECT * FROM agents ORDER BY name COLLATE NOCASE').all();
+  const parties = getDb()
+    .prepare(
+      `SELECT DISTINCT party_name AS party_name, receiver
+       FROM challan_items
+       WHERE TRIM(COALESCE(party_name, '')) != ''
+       ORDER BY party_name COLLATE NOCASE`
+    )
+    .all();
+  const payments = getDb()
+    .prepare(
+      `SELECT * FROM payment_receipts
+       ORDER BY receipt_date DESC, id DESC`
+    )
+    .all();
+  const driverPayments = getDb()
+    .prepare(
+      `SELECT dp.*, d.name AS driver_name
+       FROM driver_payments dp
+       LEFT JOIN drivers d ON d.id = dp.driver_id
+       ORDER BY dp.payment_date DESC, dp.id DESC`
+    )
+    .all();
+  return { agents, parties, payments, driver_payments: driverPayments };
+}
+
+function clearTable(table) {
+  getDb().prepare(`DELETE FROM ${table}`).run();
+}
+
+const NULLABLE_INT_COLS = {
+  agents: ['id', 'station_id'],
+  drivers: ['id'],
+  stations: ['id'],
+  challans: ['id'],
+  challan_items: ['id', 'challan_id', 'serial_number'],
+  payment_receipts: ['id'],
+  driver_payments: ['id', 'driver_id'],
+  custom_fields: ['id'],
+  admin_profile: ['id'],
+};
+
+const REAL_COLS = {
+  drivers: ['salary'],
+  challan_items: [
+    'packages',
+    'weight',
+    'rate',
+    'total_by_rate',
+    'total_by_packages',
+    'total_amount',
+    'payment_received',
+  ],
+  payment_receipts: ['amount'],
+  driver_payments: [
+    'amount_collected',
+    'retain1_amount',
+    'retain2_amount',
+    'amount_to_company',
+    'amount_given',
+  ],
+};
+
+function normalizeImportRow(table, row) {
+  const out = { ...row };
+  for (const col of NULLABLE_INT_COLS[table] || []) {
+    if (!(col in out)) continue;
+    if (out[col] === '' || out[col] === undefined) out[col] = null;
+    else if (out[col] !== null) out[col] = Number(out[col]);
+  }
+  for (const col of REAL_COLS[table] || []) {
+    if (!(col in out)) continue;
+    if (out[col] === '' || out[col] === undefined) out[col] = 0;
+    else out[col] = Number(out[col]) || 0;
+  }
+  if (table === 'admin_profile') {
+    out.id = 1;
+    if (out.smtp_port === '' || out.smtp_port === undefined || out.smtp_port === null) {
+      out.smtp_port = 587;
+    } else {
+      out.smtp_port = Number(out.smtp_port) || 587;
+    }
+    if (out.smtp_secure === '' || out.smtp_secure === undefined || out.smtp_secure === null) {
+      out.smtp_secure = 0;
+    } else {
+      out.smtp_secure = Number(out.smtp_secure) ? 1 : 0;
+    }
+  }
+  return out;
+}
+
+function importAllTables(data) {
+  if (!data || typeof data !== 'object') throw new Error('Invalid backup data');
+  const order = [
+    'custom_fields',
+    'stations',
+    'agents',
+    'drivers',
+    'challans',
+    'challan_items',
+    'payment_receipts',
+    'driver_payments',
+    'admin_profile',
+  ];
+
+  const tx = getDb().transaction(() => {
+    getDb().pragma('foreign_keys = OFF');
+    clearTable('challan_items');
+    clearTable('payment_receipts');
+    clearTable('driver_payments');
+    clearTable('challans');
+    clearTable('agents');
+    clearTable('drivers');
+    clearTable('stations');
+    clearTable('custom_fields');
+    if (Array.isArray(data.admin_profile) && data.admin_profile.length) {
+      clearTable('admin_profile');
+    }
+
+    for (const table of order) {
+      const rows = data[table];
+      if (!Array.isArray(rows) || !rows.length) continue;
+      const cols = Object.keys(rows[0]);
+      const placeholders = cols.map(() => '?').join(',');
+      const sql = `INSERT OR REPLACE INTO ${table} (${cols.join(',')}) VALUES (${placeholders})`;
+      const stmt = getDb().prepare(sql);
+      for (const row of rows) {
+        const hasValue = cols.some((c) => row[c] !== '' && row[c] !== null && row[c] !== undefined);
+        if (!hasValue) continue;
+        const normalized = normalizeImportRow(table, row);
+        stmt.run(...cols.map((c) => normalized[c]));
+      }
+    }
+    getDb().pragma('foreign_keys = ON');
+  });
+  tx();
+  return { ok: true, tables: Object.keys(data).filter((k) => Array.isArray(data[k]) && data[k].length) };
 }
 
 module.exports = {
@@ -833,6 +1001,8 @@ module.exports = {
   challanFilename,
   getChallan,
   findChallanByStationDate,
+  findChallanByAgentDate,
+  listChallansByMonth,
   saveChallan,
   listChallans,
   searchChallans,
@@ -845,4 +1015,6 @@ module.exports = {
   getMeta,
   setMeta,
   exportAllTables,
+  exportSummaryTables,
+  importAllTables,
 };

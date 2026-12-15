@@ -14,6 +14,7 @@ import CreateChallan from './pages/CreateChallan';
 import EditChallan from './pages/EditChallan';
 import PaymentReceived from './pages/PaymentReceived';
 import Reports from './pages/Reports';
+import Backup from './pages/Backup';
 import Message from './components/Message';
 
 const CHALLAN_LINKS = [
@@ -24,6 +25,7 @@ const CHALLAN_LINKS = [
   { path: '/challan/agents', label: 'Input Agent Names' },
   { path: '/challan/reports', label: 'Generate Reports' },
   { path: '/challan/fields', label: 'Edit Fields (Admin)' },
+  { path: '/challan/backup', label: 'Backup' },
 ];
 
 const DRIVER_LINKS = [
@@ -153,6 +155,7 @@ export default function App() {
             <Route path="/challan/agents" element={<Agents />} />
             <Route path="/challan/reports" element={<Reports />} />
             <Route path="/challan/fields" element={<EditFields />} />
+            <Route path="/challan/backup" element={<Backup />} />
             <Route path="/drivers/input" element={<DriversInput />} />
             <Route path="/drivers/payments" element={<DriverPayments />} />
             <Route path="/drivers/view" element={<ViewDriver companyHeader={companyHeader} />} />

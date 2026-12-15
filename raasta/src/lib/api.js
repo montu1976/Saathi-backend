@@ -37,6 +37,8 @@ export const api = {
   getChallan: (id) => call('challans:get', id),
   listChallans: (filters) => call('challans:list', filters),
   findChallan: (station, date) => call('challans:find', { station, date }),
+  findChallanByAgent: (agent, date) => call('challans:findByAgent', { agent, date }),
+  listChallansByMonth: (month) => call('challans:listByMonth', month),
   searchChallans: (filters) => call('challans:search', filters),
 
   receivePayment: (payload) => call('payments:receive', payload),
@@ -48,6 +50,10 @@ export const api = {
   driverStatement: (driverId, month) => call('driverPayments:statement', { driverId, month }),
 
   exportZip: () => call('backup:exportZip'),
+  chooseBackupFolder: () => call('backup:chooseFolder'),
+  chooseRestoreFile: () => call('backup:chooseRestoreFile'),
+  createBackup: (payload) => call('backup:create', payload),
+  restoreBackup: (path) => call('backup:restore', { path }),
   emailBackupNow: () => call('backup:emailNow'),
   sundayCheck: () => call('backup:sundayCheck'),
   print: () => call('print:silent'),
