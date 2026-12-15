@@ -34,12 +34,14 @@ export default function ChallanEditorModal({
   customFields = [],
   onClose,
   onSave,
+  onAfterSave,
 }) {
   const [draft, setDraft] = useState(null);
   const [err, setErr] = useState('');
   const [busy, setBusy] = useState(false);
   const [previewOpen, setPreviewOpen] = useState(false);
   const [animOpen, setAnimOpen] = useState(false);
+  const [savedNotice, setSavedNotice] = useState('');
 
   useEffect(() => {
     if (!open || !initial) return;
@@ -124,7 +126,12 @@ export default function ChallanEditorModal({
         total_basis: basis,
         items: applyBasis(draft.items || [], basis),
       };
-      await onSave?.(payload);
+      const saved = await onSave?.(payload);
+      const notice =
+        saved?.filename ||
+        payload.filename ||
+        (payload.id ? `Challan #${payload.id}` : 'Challan saved');
+      setSavedNotice(`Saved ${notice}`);
       setAnimOpen(true);
     } catch (error) {
       setErr(error.message || String(error));
@@ -309,8 +316,11 @@ export default function ChallanEditorModal({
       <TruckSaveAnimation
         open={animOpen}
         onDone={() => {
+          const notice = savedNotice;
           setAnimOpen(false);
+          setSavedNotice('');
           onClose?.();
+          if (notice) onAfterSave?.(notice);
         }}
       />
     </>,

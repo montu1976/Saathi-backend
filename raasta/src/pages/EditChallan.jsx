@@ -108,7 +108,6 @@ export default function EditChallan() {
   async function persistFromModal(payload) {
     const saved = await api.saveChallan(payload);
     setMsg(`Saved ${saved.filename}`);
-    setToast(`Saved ${saved.filename}`);
     await refreshMonthList();
     return saved;
   }
@@ -256,8 +255,9 @@ export default function EditChallan() {
         customFields={customFields}
         onClose={() => setEditorOpen(false)}
         onSave={persistFromModal}
+        onAfterSave={(notice) => setToast(notice)}
       />
-      <Toast message={toast} onClose={() => setToast('')} />
+      <Toast message={toast} onClose={() => setToast('')} ms={1800} />
     </div>
   );
 }

@@ -190,7 +190,6 @@ export default function CreateChallan() {
     setTotalBasis(saved.total_basis || payload.total_basis);
     setBasisChosen(true);
     setMsg(`Challan saved as ${saved.filename}`);
-    setToast(`Saved ${saved.filename}`);
     return saved;
   }
 
@@ -420,8 +419,9 @@ export default function CreateChallan() {
         customFields={customFields}
         onClose={() => setEditorOpen(false)}
         onSave={persistFromModal}
+        onAfterSave={(notice) => setToast(notice)}
       />
-      <Toast message={toast} onClose={() => setToast('')} />
+      <Toast message={toast} onClose={() => setToast('')} ms={1800} />
     </div>
   );
 }
