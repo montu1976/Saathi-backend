@@ -863,21 +863,23 @@ table.sheet tfoot td {
   position: fixed;
   inset: 0;
   z-index: 100;
-  background: rgba(5, 10, 18, 0.88);
+  background: rgba(5, 10, 18, 0.9);
   display: grid;
   place-items: center;
-  backdrop-filter: blur(6px);
-  animation: pageIn 160ms ease;
+  backdrop-filter: blur(7px);
+  animation: pageIn 180ms ease;
 }
 
 .truck-anim-stage {
-  width: min(720px, 94vw);
-  height: min(360px, 58vh);
+  width: min(820px, 96vw);
+  aspect-ratio: 16 / 9;
+  height: auto;
+  max-height: min(460px, 70vh);
   position: relative;
   overflow: hidden;
   border-radius: 18px;
   border: 1px solid rgba(160, 175, 195, 0.28);
-  background: #102018;
+  background: #0e1a14;
   box-shadow:
     0 1px 0 rgba(255, 255, 255, 0.08) inset,
     0 28px 70px rgba(0, 0, 0, 0.55);
@@ -889,9 +891,9 @@ table.sheet tfoot td {
   width: 100%;
   height: 100%;
   object-fit: cover;
-  object-position: center 55%;
-  transform: scale(1.04);
-  animation: roadDrift 2.6s var(--ease-soft) forwards;
+  object-position: center center;
+  transform-origin: 58% 36%;
+  animation: roadRush 5s cubic-bezier(0.22, 0.55, 0.25, 1) forwards;
   user-select: none;
   pointer-events: none;
 }
@@ -900,34 +902,55 @@ table.sheet tfoot td {
   position: absolute;
   inset: 0;
   background:
-    linear-gradient(180deg, rgba(8, 16, 24, 0.18), transparent 30%),
-    linear-gradient(0deg, rgba(6, 12, 20, 0.55), transparent 42%);
+    linear-gradient(180deg, rgba(8, 16, 24, 0.2), transparent 28%),
+    linear-gradient(0deg, rgba(6, 12, 20, 0.42), transparent 36%);
+  pointer-events: none;
+  z-index: 2;
+}
+
+/* Wheel-contact point travels along asphalt toward vanishing point (~58%, 36%) */
+.truck-runner {
+  position: absolute;
+  z-index: 3;
+  width: 46%;
+  max-width: 360px;
+  left: 50.4%;
+  top: 94.4%;
+  transform: translate(-42%, -90%) scale(1);
+  transform-origin: 42% 90%;
+  animation: truckAlongRoad 5s cubic-bezier(0.2, 0.55, 0.2, 1) forwards;
+  will-change: left, top, transform, opacity;
+}
+
+.truck-shadow {
+  position: absolute;
+  left: 12%;
+  right: 8%;
+  bottom: 2%;
+  height: 10%;
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.42);
+  filter: blur(7px);
+  transform: scaleY(0.45);
   pointer-events: none;
 }
 
-.truck-runner {
-  position: absolute;
-  bottom: 14%;
-  left: 6%;
-  width: 42%;
-  max-width: 300px;
-  animation: truckDriveAway 2.55s cubic-bezier(0.18, 0.72, 0.2, 1) forwards;
-  filter: drop-shadow(0 10px 14px rgba(0, 0, 0, 0.45));
-}
-
 .truck-photo {
+  position: relative;
   width: 100%;
   height: auto;
   display: block;
   user-select: none;
   pointer-events: none;
+  filter: drop-shadow(0 6px 8px rgba(0, 0, 0, 0.28));
 }
 
 .truck-caption {
   position: absolute;
   left: 0;
   right: 0;
-  bottom: 14px;
+  bottom: 12px;
+  z-index: 4;
   text-align: center;
   margin: 0;
   color: #e8f0fa;
@@ -937,26 +960,60 @@ table.sheet tfoot td {
   font-size: 0.95rem;
 }
 
-@keyframes truckDriveAway {
+@keyframes truckAlongRoad {
   0% {
-    transform: translate(0, 8%) scale(1.02);
+    left: 50.4%;
+    top: 96%;
+    transform: translate(-42%, -90%) scale(1.02);
     opacity: 0;
   }
-  10% {
+  6% {
     opacity: 1;
   }
+  15% {
+    left: 52.4%;
+    top: 86.3%;
+    transform: translate(-42%, -90%) scale(0.86);
+    opacity: 1;
+  }
+  35% {
+    left: 54.6%;
+    top: 75.3%;
+    transform: translate(-42%, -90%) scale(0.68);
+    opacity: 1;
+  }
+  55% {
+    left: 56.2%;
+    top: 64.4%;
+    transform: translate(-42%, -90%) scale(0.49);
+    opacity: 1;
+  }
+  75% {
+    left: 57.3%;
+    top: 53.5%;
+    transform: translate(-42%, -90%) scale(0.31);
+    opacity: 1;
+  }
+  90% {
+    left: 57.9%;
+    top: 44.2%;
+    transform: translate(-42%, -90%) scale(0.15);
+    opacity: 0.45;
+  }
   100% {
-    transform: translate(118%, -18%) scale(0.42);
-    opacity: 0.15;
+    left: 58%;
+    top: 39.5%;
+    transform: translate(-42%, -90%) scale(0.07);
+    opacity: 0;
   }
 }
 
-@keyframes roadDrift {
-  from {
-    transform: scale(1.04) translateX(0);
+@keyframes roadRush {
+  0% {
+    transform: scale(1.02);
   }
-  to {
-    transform: scale(1.1) translateX(-2%);
+  100% {
+    transform: scale(1.12);
   }
 }
 
