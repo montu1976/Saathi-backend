@@ -36,6 +36,8 @@ export default function ChallanEditorModal({
   onClose,
   onSave,
   onAfterSave,
+  /** When true, play truck anim only for brand-new challans (no id yet). */
+  playTruckAnim = false,
 }) {
   const [draft, setDraft] = useState(null);
   const [err, setErr] = useState('');
@@ -43,6 +45,7 @@ export default function ChallanEditorModal({
   const [previewOpen, setPreviewOpen] = useState(false);
   const [animOpen, setAnimOpen] = useState(false);
   const [savedNotice, setSavedNotice] = useState('');
+  const isNewChallan = !initial?.id;
 
   useEffect(() => {
     if (!open || !initial) return;
@@ -127,13 +130,20 @@ export default function ChallanEditorModal({
         total_basis: basis,
         items: applyBasis(draft.items || [], basis),
       };
+      const wasNew = playTruckAnim && isNewChallan && !payload.id;
       const saved = await onSave?.(payload);
       const notice =
         saved?.filename ||
         payload.filename ||
-        (payload.id ? `Challan #${payload.id}` : 'Challan saved');
-      setSavedNotice(`Saved ${notice}`);
-      setAnimOpen(true);
+        (payload.id || saved?.id ? `Challan #${payload.id || saved.id}` : 'Challan saved');
+      const noticeText = `Saved ${notice}`;
+      if (wasNew) {
+        setSavedNotice(noticeText);
+        setAnimOpen(true);
+      } else {
+        onClose?.();
+        onAfterSave?.(noticeText);
+      }
     } catch (error) {
       setErr(error.message || String(error));
     } finally {

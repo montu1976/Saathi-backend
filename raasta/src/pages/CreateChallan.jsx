@@ -421,6 +421,7 @@ export default function CreateChallan() {
         onClose={() => setEditorOpen(false)}
         onSave={persistFromModal}
         onAfterSave={(notice) => setToast(notice)}
+        playTruckAnim
       />
       <Toast message={toast} onClose={() => setToast('')} ms={1800} />
     </div>

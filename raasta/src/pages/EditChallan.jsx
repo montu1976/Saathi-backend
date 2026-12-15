@@ -280,6 +280,7 @@ export default function EditChallan() {
         onClose={() => setEditorOpen(false)}
         onSave={persistFromModal}
         onAfterSave={(notice) => setToast(notice)}
+        playTruckAnim={false}
       />
 
       <PrintPreview
