@@ -423,9 +423,15 @@ function listChallansByMonth(month) {
     .prepare(
       `SELECT * FROM challans
        WHERE strftime('%Y-%m', challan_date) = ?
-       ORDER BY challan_date ASC, id ASC`
+       ORDER BY challan_date DESC, id DESC`
     )
     .all(month);
+}
+
+function deleteChallan(id) {
+  if (!id) throw new Error('Challan id required');
+  getDb().prepare('DELETE FROM challans WHERE id = ?').run(id);
+  return { ok: true };
 }
 
 function computeChallanTotals(items) {
@@ -673,6 +679,44 @@ function listPaymentReceipts() {
     .all();
 }
 
+function updatePaymentReceipt(row) {
+  if (!row?.id) throw new Error('Payment id required');
+  getDb()
+    .prepare(
+      `UPDATE payment_receipts SET
+        station_name = @station_name,
+        receipt_date = @receipt_date,
+        amount = @amount,
+        agent_name = @agent_name
+       WHERE id = @id`
+    )
+    .run({
+      id: row.id,
+      station_name: row.station_name || '',
+      receipt_date: row.receipt_date,
+      amount: Number(row.amount) || 0,
+      agent_name: row.agent_name || '',
+    });
+  return getDb().prepare('SELECT * FROM payment_receipts WHERE id = ?').get(row.id);
+}
+
+function deletePaymentReceipt(id) {
+  getDb().prepare('DELETE FROM payment_receipts WHERE id = ?').run(id);
+  return { ok: true };
+}
+
+function listDriverPayments({ limit = 200 } = {}) {
+  return getDb()
+    .prepare(
+      `SELECT dp.*, d.name AS driver_name
+       FROM driver_payments dp
+       LEFT JOIN drivers d ON d.id = dp.driver_id
+       ORDER BY dp.payment_date DESC, dp.id DESC
+       LIMIT ?`
+    )
+    .all(limit);
+}
+
 function saveDriverPayments(rows) {
   if (!Array.isArray(rows) || !rows.length) return [];
   const insert = getDb().prepare(
@@ -751,7 +795,7 @@ function getDriverStatement(driverId, month) {
     .prepare(
       `SELECT * FROM driver_payments
        WHERE driver_id = ? AND strftime('%Y-%m', payment_date) = ?
-       ORDER BY payment_date, id`
+       ORDER BY payment_date DESC, id DESC`
     )
     .all(driverId, ym);
 
@@ -761,24 +805,38 @@ function getDriverStatement(driverId, month) {
   let salaryReceived = 0;
   let otherReceived = 0;
   let companyGiven = 0;
+  const byPurpose = {
+    Diesel: 0,
+    Repair: 0,
+    Salary: 0,
+    Misc: 0,
+  };
+
+  function addPurpose(purpose, amount) {
+    const a = Number(amount) || 0;
+    if (!a) return;
+    const key = String(purpose || 'Misc').trim();
+    const canon = ['Diesel', 'Repair', 'Salary', 'Misc'].find(
+      (p) => p.toLowerCase() === key.toLowerCase()
+    );
+    if (canon) byPurpose[canon] += a;
+    else {
+      byPurpose[key] = (byPurpose[key] || 0) + a;
+    }
+    if ((canon || key).toLowerCase() === 'salary') salaryReceived += a;
+    else otherReceived += a;
+  }
 
   const lines = payments.map((p) => {
     if (p.mode === 'driver') {
       collected += Number(p.amount_collected) || 0;
       retained += (Number(p.retain1_amount) || 0) + (Number(p.retain2_amount) || 0);
       toCompany += Number(p.amount_to_company) || 0;
-      for (const [amt, purpose] of [
-        [p.retain1_amount, p.retain1_purpose],
-        [p.retain2_amount, p.retain2_purpose],
-      ]) {
-        const a = Number(amt) || 0;
-        if ((purpose || '').toLowerCase() === 'salary') salaryReceived += a;
-        else otherReceived += a;
-      }
+      addPurpose(p.retain1_purpose, p.retain1_amount);
+      addPurpose(p.retain2_purpose, p.retain2_amount);
     } else {
       companyGiven += Number(p.amount_given) || 0;
-      if ((p.purpose || '').toLowerCase() === 'salary') salaryReceived += Number(p.amount_given) || 0;
-      else otherReceived += Number(p.amount_given) || 0;
+      addPurpose(p.purpose, p.amount_given);
     }
     return p;
   });
@@ -801,6 +859,7 @@ function getDriverStatement(driverId, month) {
       companyGiven,
       monthlySalary,
       balanceSalaryLeft: balanceSalary,
+      byPurpose,
     },
   };
 }
@@ -1003,11 +1062,15 @@ module.exports = {
   findChallanByStationDate,
   findChallanByAgentDate,
   listChallansByMonth,
+  deleteChallan,
   saveChallan,
   listChallans,
   searchChallans,
   applyPaymentReceived,
   listPaymentReceipts,
+  updatePaymentReceipt,
+  deletePaymentReceipt,
+  listDriverPayments,
   saveDriverPayments,
   updateDriverPayment,
   deleteDriverPayment,

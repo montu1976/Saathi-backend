@@ -102,11 +102,15 @@ function registerIpc() {
     db.findChallanByAgentDate(payload.agent, payload.date)
   ));
   ipcMain.handle('challans:listByMonth', wrap(async (month) => db.listChallansByMonth(month)));
+  ipcMain.handle('challans:delete', wrap(async (id) => db.deleteChallan(id)));
   ipcMain.handle('challans:search', wrap(async (filters) => db.searchChallans(filters || {})));
 
   ipcMain.handle('payments:receive', wrap(async (payload) => db.applyPaymentReceived(payload || {})));
   ipcMain.handle('payments:listReceipts', wrap(async () => db.listPaymentReceipts()));
+  ipcMain.handle('payments:update', wrap(async (row) => db.updatePaymentReceipt(row || {})));
+  ipcMain.handle('payments:delete', wrap(async (id) => db.deletePaymentReceipt(id)));
 
+  ipcMain.handle('driverPayments:list', wrap(async () => db.listDriverPayments()));
   ipcMain.handle('driverPayments:saveMany', wrap(async (rows) => db.saveDriverPayments(rows || [])));
   ipcMain.handle('driverPayments:update', wrap(async (row) => db.updateDriverPayment(row || {})));
   ipcMain.handle('driverPayments:delete', wrap(async (id) => db.deleteDriverPayment(id)));

@@ -39,11 +39,15 @@ export const api = {
   findChallan: (station, date) => call('challans:find', { station, date }),
   findChallanByAgent: (agent, date) => call('challans:findByAgent', { agent, date }),
   listChallansByMonth: (month) => call('challans:listByMonth', month),
+  deleteChallan: (id) => call('challans:delete', id),
   searchChallans: (filters) => call('challans:search', filters),
 
   receivePayment: (payload) => call('payments:receive', payload),
   listReceipts: () => call('payments:listReceipts'),
+  updateReceipt: (row) => call('payments:update', row),
+  deleteReceipt: (id) => call('payments:delete', id),
 
+  listDriverPayments: () => call('driverPayments:list'),
   saveDriverPayments: (rows) => call('driverPayments:saveMany', rows),
   updateDriverPayment: (row) => call('driverPayments:update', row),
   deleteDriverPayment: (id) => call('driverPayments:delete', id),

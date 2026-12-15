@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
 import { api, todayISO, money } from '../lib/api';
 import Message from '../components/Message';
-import PrintPreview from '../components/PrintPreview';
-import ChallanPrintSheet from '../components/ChallanPrintSheet';
+import ChallanEditorModal from '../components/ChallanEditorModal';
+import Toast from '../components/Toast';
 
 function blankItem(date, customFields, agentName = '') {
   const custom = {};
@@ -72,8 +72,9 @@ export default function CreateChallan() {
   const [savedId, setSavedId] = useState(null);
   const [calcOpen, setCalcOpen] = useState(false);
   const [pendingAction, setPendingAction] = useState(null);
-  const [previewOpen, setPreviewOpen] = useState(false);
-  const [previewChallan, setPreviewChallan] = useState(null);
+  const [editorOpen, setEditorOpen] = useState(false);
+  const [editorDraft, setEditorDraft] = useState(null);
+  const [toast, setToast] = useState('');
 
   useEffect(() => {
     Promise.all([api.listStations(), api.listDrivers(), api.listAgents(), api.listFields()])
@@ -135,38 +136,12 @@ export default function CreateChallan() {
     );
   }
 
-  function runWithBasis(action, basis, sourceItems = items) {
+  function openEditorWithBasis(basis, sourceItems = items) {
     const nextItems = applyBasis(sourceItems, basis);
     setItems(nextItems);
     setTotalBasis(basis);
     setBasisChosen(true);
-    if (action === 'save') return persist(nextItems, basis);
-    if (action === 'preview') {
-      openPreview(nextItems, basis);
-      return null;
-    }
-    return null;
-  }
-
-  function requestAction(action) {
-    setErr('');
-    if (basisChosen && totalBasis) {
-      runWithBasis(action, totalBasis);
-      return;
-    }
-    setPendingAction(action);
-    setCalcOpen(true);
-  }
-
-  async function confirmBasis(basis) {
-    setCalcOpen(false);
-    const action = pendingAction;
-    setPendingAction(null);
-    await runWithBasis(action, basis);
-  }
-
-  function buildPayload(nextItems, basis) {
-    return {
+    setEditorDraft({
       id: savedId || undefined,
       filename,
       from_station: fromStation,
@@ -176,38 +151,47 @@ export default function CreateChallan() {
       agent_name: agentName,
       challan_date: challanDate,
       total_basis: basis,
-      items: nextItems.map((item, index) => ({
-        ...item,
-        serial_number: index + 1,
-        payment_received: Number(item.payment_received) || 0,
-      })),
-    };
-  }
-
-  async function persist(nextItems, basis) {
-    setErr('');
-    setMsg('');
-    try {
-      const saved = await api.saveChallan(buildPayload(nextItems, basis));
-      setSavedId(saved.id);
-      setFilename(saved.filename);
-      setItems(saved.items);
-      setTotalBasis(saved.total_basis || basis);
-      setBasisChosen(true);
-      setMsg(`Challan saved as ${saved.filename}`);
-      return saved;
-    } catch (error) {
-      setErr(error.message);
-      return null;
-    }
-  }
-
-  function openPreview(nextItems, basis) {
-    setPreviewChallan({
-      ...buildPayload(nextItems, basis),
       items: nextItems,
     });
-    setPreviewOpen(true);
+    setEditorOpen(true);
+  }
+
+  function requestSavePopup() {
+    setErr('');
+    if (!fromStation || !toStation) {
+      setErr('From and To stations are required.');
+      return;
+    }
+    if (basisChosen && totalBasis) {
+      openEditorWithBasis(totalBasis);
+      return;
+    }
+    setPendingAction('save');
+    setCalcOpen(true);
+  }
+
+  function confirmBasis(basis) {
+    setCalcOpen(false);
+    setPendingAction(null);
+    openEditorWithBasis(basis);
+  }
+
+  async function persistFromModal(payload) {
+    const saved = await api.saveChallan(payload);
+    setSavedId(saved.id);
+    setFilename(saved.filename);
+    setFromStation(saved.from_station);
+    setToStation(saved.to_station);
+    setTruckNumber(saved.truck_number);
+    setDriverName(saved.driver_name);
+    setAgentName(saved.agent_name);
+    setChallanDate(saved.challan_date);
+    setItems(saved.items);
+    setTotalBasis(saved.total_basis || payload.total_basis);
+    setBasisChosen(true);
+    setMsg(`Challan saved as ${saved.filename}`);
+    setToast(`Saved ${saved.filename}`);
+    return saved;
   }
 
   function startNew() {
@@ -293,11 +277,8 @@ export default function CreateChallan() {
         <button className="btn secondary" type="button" onClick={addItem}>
           Add row
         </button>
-        <button className="btn" type="button" onClick={() => requestAction('save')}>
+        <button className="btn" type="button" onClick={requestSavePopup}>
           Save challan
-        </button>
-        <button className="btn secondary" type="button" onClick={() => requestAction('preview')}>
-          Print preview
         </button>
         <button className="btn ghost" type="button" onClick={startNew}>
           New challan
@@ -431,9 +412,16 @@ export default function CreateChallan() {
         </div>
       )}
 
-      <PrintPreview open={previewOpen} title="Challan print preview" onClose={() => setPreviewOpen(false)}>
-        <ChallanPrintSheet challan={previewChallan} />
-      </PrintPreview>
+      <ChallanEditorModal
+        open={editorOpen}
+        title="Review challan"
+        initial={editorDraft}
+        agents={agents}
+        customFields={customFields}
+        onClose={() => setEditorOpen(false)}
+        onSave={persistFromModal}
+      />
+      <Toast message={toast} onClose={() => setToast('')} />
     </div>
   );
 }

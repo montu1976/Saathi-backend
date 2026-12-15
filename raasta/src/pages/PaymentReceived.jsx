@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
 import { api, todayISO, money } from '../lib/api';
 import Message from '../components/Message';
+import IconButton, { EditIcon, DeleteIcon } from '../components/IconButton';
+import Toast from '../components/Toast';
 
 export default function PaymentReceived() {
   const [stations, setStations] = useState([]);
@@ -12,6 +14,8 @@ export default function PaymentReceived() {
   const [receipts, setReceipts] = useState([]);
   const [err, setErr] = useState('');
   const [msg, setMsg] = useState('');
+  const [toast, setToast] = useState('');
+  const [editing, setEditing] = useState(null);
 
   async function load() {
     const [s, a, r] = await Promise.all([api.listStations(), api.listAgents(), api.listReceipts()]);
@@ -36,11 +40,39 @@ export default function PaymentReceived() {
         amount,
       });
       if (result.applied) {
-        setMsg(`Payment applied to challan ${result.applied.filename} (field 11).`);
+        setMsg(`Payment applied to challan ${result.applied.filename}.`);
       } else {
-        setMsg('Payment recorded. No matching challan for station+date; receipt saved for reference.');
+        setMsg('Payment recorded.');
       }
       setAmount('');
+      setToast('Payment saved');
+      setReceipts(await api.listReceipts());
+    } catch (error) {
+      setErr(error.message);
+    }
+  }
+
+  async function saveEdit(e) {
+    e.preventDefault();
+    setErr('');
+    try {
+      await api.updateReceipt({
+        ...editing,
+        amount: Number(editing.amount) || 0,
+      });
+      setEditing(null);
+      setToast('Payment updated');
+      setReceipts(await api.listReceipts());
+    } catch (error) {
+      setErr(error.message);
+    }
+  }
+
+  async function remove(row) {
+    if (!confirm('Do you really want to delete this payment?')) return;
+    try {
+      await api.deleteReceipt(row.id);
+      setToast('Payment deleted');
       setReceipts(await api.listReceipts());
     } catch (error) {
       setErr(error.message);
@@ -48,7 +80,7 @@ export default function PaymentReceived() {
   }
 
   return (
-    <div className="panel stack">
+    <div className="panel stack page-enter">
       <h2>Payment Received</h2>
       <Message type="error">{err}</Message>
       <Message type="ok">{msg}</Message>
@@ -91,6 +123,7 @@ export default function PaymentReceived() {
               <th>Station</th>
               <th>Agent</th>
               <th>Amount</th>
+              <th style={{ width: 100 }}>Actions</th>
             </tr>
           </thead>
           <tbody>
@@ -100,11 +133,76 @@ export default function PaymentReceived() {
                 <td>{r.station_name || '—'}</td>
                 <td>{r.agent_name || '—'}</td>
                 <td>{money(r.amount)}</td>
+                <td>
+                  <div className="icon-row">
+                    <IconButton
+                      title="Edit"
+                      onClick={() =>
+                        setEditing({
+                          id: r.id,
+                          station_name: r.station_name || '',
+                          receipt_date: r.receipt_date,
+                          amount: r.amount,
+                          agent_name: r.agent_name || '',
+                        })
+                      }
+                    >
+                      <EditIcon />
+                    </IconButton>
+                    <IconButton title="Delete" variant="danger" onClick={() => remove(r)}>
+                      <DeleteIcon />
+                    </IconButton>
+                  </div>
+                </td>
               </tr>
             ))}
           </tbody>
         </table>
       </div>
+
+      {editing && (
+        <div className="modal-overlay no-print">
+          <form className="modal-sheet calc-card stack" onSubmit={saveEdit}>
+            <h3 style={{ margin: 0 }}>Edit payment</h3>
+            <div className="field">
+              <label>Station</label>
+              <input value={editing.station_name} onChange={(e) => setEditing({ ...editing, station_name: e.target.value })} />
+            </div>
+            <div className="field">
+              <label>Date</label>
+              <input
+                type="date"
+                value={editing.receipt_date}
+                onChange={(e) => setEditing({ ...editing, receipt_date: e.target.value })}
+                required
+              />
+            </div>
+            <div className="field">
+              <label>Amount</label>
+              <input
+                type="number"
+                step="0.01"
+                value={editing.amount}
+                onChange={(e) => setEditing({ ...editing, amount: e.target.value })}
+                required
+              />
+            </div>
+            <div className="field">
+              <label>Agent</label>
+              <input value={editing.agent_name} onChange={(e) => setEditing({ ...editing, agent_name: e.target.value })} />
+            </div>
+            <div className="row-actions">
+              <button className="btn" type="submit">
+                Save
+              </button>
+              <button className="btn ghost" type="button" onClick={() => setEditing(null)}>
+                Cancel
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
+      <Toast message={toast} onClose={() => setToast('')} />
     </div>
   );
 }

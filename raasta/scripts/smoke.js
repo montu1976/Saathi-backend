@@ -75,6 +75,13 @@ app.whenReady().then(async () => {
     if (!byAgent || byAgent.id !== challan.id) throw new Error('agent find');
     const monthRows = db.listChallansByMonth('2026-10');
     if (!monthRows.length) throw new Error('month list');
+    if (monthRows[0].challan_date < monthRows[monthRows.length - 1].challan_date) {
+      throw new Error('month list should be newest first');
+    }
+    const stmt = db.getDriverStatement(driver.id, '2026-10');
+    if (!stmt.totals.byPurpose || stmt.totals.byPurpose.Salary !== 500) {
+      throw new Error('purpose totals');
+    }
     const outDir = path.join(tmp, 'backups');
     const written = await backup.writeBackupBundle({ folderPath: outDir });
     if (!fs.existsSync(written.summaryPath) || !fs.existsSync(written.fullPath)) {

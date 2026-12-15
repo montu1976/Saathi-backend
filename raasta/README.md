@@ -54,8 +54,10 @@ npm run dist:dir
 - First-run admin profile (email, email password, name, phone, username) + Settings
 - CHALLAN / DRIVERS top menus
 - Stations, agents, drivers CRUD (ID proof upload)
-- Create challan: ask **once** for Weight×Rate vs Packages×Rate (not again on edit/save/print)
-- Edit/View/Print: station+date, **OR** month list (clickable), and agent+date; wide table scroll + View details
+- Create challan: ask **once** for Weight×Rate vs Packages×Rate; Save opens editable popup with SAVE (truck animation) + PRINT
+- Edit/View/Print: newest-first list with Edit/Delete icons; confirm delete; editable popup
+- Premium 3D blue/grey challan menu; payment rows with Edit/Delete
+- View Driver: totals by purpose; print on load; payments newest first
 - Letterhead print preview; Print uses the same layout via a dedicated print frame
 - Payment Received → fills Payment Received column by station + date
 - Driver payments (Driver grid + Company mode) and monthly View Driver statement

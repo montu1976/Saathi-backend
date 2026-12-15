@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { api, money, monthISO } from '../lib/api';
 import Message from '../components/Message';
+import { LETTERHEAD } from '../lib/letterhead';
 
 export default function ViewDriver({ companyHeader }) {
   const [drivers, setDrivers] = useState([]);
@@ -20,7 +21,10 @@ export default function ViewDriver({ companyHeader }) {
       return;
     }
     try {
-      setStatement(await api.driverStatement(Number(driverId), month));
+      const data = await api.driverStatement(Number(driverId), month);
+      setStatement(data);
+      // Print once details load
+      setTimeout(() => window.print(), 250);
     } catch (error) {
       setErr(error.message);
     }
@@ -30,10 +34,11 @@ export default function ViewDriver({ companyHeader }) {
     window.print();
   }
 
+  const purposeEntries = Object.entries(statement?.totals?.byPurpose || {});
+
   return (
-    <div className="panel stack">
+    <div className="panel stack page-enter">
       <h2>View Driver</h2>
-      <p className="subtitle">Monthly expense record and printable statement.</p>
       <div className="toolbar no-print">
         <div className="field">
           <label>Driver</label>
@@ -51,17 +56,17 @@ export default function ViewDriver({ companyHeader }) {
           <input type="month" value={month} onChange={(e) => setMonth(e.target.value)} />
         </div>
         <button className="btn" type="button" onClick={load}>
-          Load statement
+          Load &amp; print
         </button>
         <button className="btn secondary" type="button" onClick={printPage} disabled={!statement}>
-          Print
+          Print again
         </button>
       </div>
       <Message type="error">{err}</Message>
       {statement && (
         <div className="stack">
           <div className="print-header">
-            <h3 style={{ margin: 0 }}>{companyHeader || 'SAI ASHOK TRANSPORT'}</h3>
+            <h3 style={{ margin: 0 }}>{companyHeader || LETTERHEAD.company}</h3>
             <p className="muted" style={{ margin: '0.25rem 0 0' }}>
               Driver monthly statement — {statement.month}
             </p>
@@ -76,6 +81,20 @@ export default function ViewDriver({ companyHeader }) {
               <div>Balance salary left: ₹ {money(statement.totals.balanceSalaryLeft)}</div>
             </div>
           </div>
+
+          <div className="purpose-totals">
+            <h3 style={{ margin: '0 0 0.5rem', fontSize: '1rem' }}>Totals by purpose</h3>
+            <div className="purpose-grid">
+              {purposeEntries.map(([name, value]) => (
+                <div key={name} className="purpose-chip">
+                  <span>{name}</span>
+                  <strong>₹ {money(value)}</strong>
+                </div>
+              ))}
+              {!purposeEntries.length && <div className="muted">No purpose totals this month.</div>}
+            </div>
+          </div>
+
           <div className="table-wrap">
             <table className="sheet">
               <thead>

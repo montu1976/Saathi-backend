@@ -137,14 +137,14 @@ export default function App() {
             <button
               key={link.path}
               type="button"
-              className={`side-link ${location.pathname === link.path ? 'active' : ''}`}
+              className={`side-link side-link-3d ${location.pathname === link.path ? 'active' : ''}`}
               onClick={() => navigate(link.path)}
             >
               {link.label}
             </button>
           ))}
         </aside>
-        <main className="content">
+        <main className="content page-enter" key={location.pathname}>
           <Routes>
             <Route path="/" element={<Navigate to="/challan/create" replace />} />
             <Route path="/settings" element={<Settings />} />

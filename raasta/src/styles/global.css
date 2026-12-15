@@ -153,18 +153,50 @@ a {
   display: block;
   width: 100%;
   text-align: left;
-  border: 0;
-  background: transparent;
+  border: 1px solid rgba(160, 175, 195, 0.18);
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.08), rgba(255, 255, 255, 0.02)),
+    linear-gradient(135deg, rgba(45, 78, 120, 0.55), rgba(36, 48, 64, 0.72));
   color: var(--text);
-  padding: 0.7rem 0.85rem;
-  border-radius: 10px;
+  padding: 0.78rem 0.9rem;
+  border-radius: 12px;
   cursor: pointer;
-  margin-bottom: 0.25rem;
+  margin-bottom: 0.45rem;
+  box-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.08) inset,
+    0 8px 18px rgba(0, 0, 0, 0.22);
+  transform: translateY(0);
+  transition: transform 160ms ease, box-shadow 160ms ease, border-color 160ms ease, background 160ms ease;
+  letter-spacing: 0.01em;
+  font-weight: 600;
 }
 
-.side-link:hover,
+.side-link:hover {
+  transform: translateY(-1px);
+  border-color: rgba(120, 170, 240, 0.45);
+  box-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.12) inset,
+    0 12px 24px rgba(0, 0, 0, 0.28);
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.12), rgba(255, 255, 255, 0.03)),
+    linear-gradient(135deg, rgba(55, 110, 190, 0.6), rgba(50, 64, 82, 0.75));
+}
+
 .side-link.active {
-  background: linear-gradient(90deg, rgba(61, 123, 253, 0.25), rgba(107, 119, 133, 0.18));
+  border-color: rgba(120, 170, 240, 0.55);
+  background:
+    linear-gradient(180deg, rgba(110, 170, 255, 0.28), rgba(70, 100, 140, 0.2)),
+    linear-gradient(135deg, rgba(45, 100, 190, 0.65), rgba(60, 75, 95, 0.7));
+  box-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.14) inset,
+    0 10px 22px rgba(20, 60, 120, 0.28);
+}
+
+.side-link:active {
+  transform: translateY(1px);
+  box-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.05) inset,
+    0 4px 10px rgba(0, 0, 0, 0.25);
 }
 
 .content {
@@ -177,8 +209,25 @@ a {
   background: var(--bg-panel);
   border: 1px solid var(--line);
   border-radius: var(--radius);
-  box-shadow: var(--shadow);
-  padding: 1.1rem 1.25rem;
+  box-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.05) inset,
+    var(--shadow);
+  padding: 1.25rem 1.35rem;
+}
+
+.page-enter {
+  animation: pageIn 280ms ease;
+}
+
+@keyframes pageIn {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
 }
 
 .panel h2 {
@@ -623,6 +672,213 @@ table.sheet tfoot td {
   margin: 0 0 0.75rem;
   text-align: center;
   font-size: 1.15rem;
+}
+
+.icon-row {
+  display: flex;
+  gap: 0.35rem;
+  align-items: center;
+}
+
+.icon-btn {
+  width: 32px;
+  height: 32px;
+  display: inline-grid;
+  place-items: center;
+  border-radius: 9px;
+  border: 1px solid var(--line);
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--text);
+  cursor: pointer;
+  transition: transform 140ms ease, background 140ms ease, border-color 140ms ease;
+}
+
+.icon-btn:hover {
+  transform: translateY(-1px);
+  border-color: rgba(120, 170, 240, 0.45);
+  background: rgba(61, 123, 253, 0.18);
+}
+
+.icon-btn.danger:hover {
+  border-color: rgba(255, 107, 129, 0.55);
+  background: rgba(255, 107, 129, 0.18);
+  color: #ffd0d8;
+}
+
+.modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(8, 14, 24, 0.72);
+  z-index: 80;
+  display: grid;
+  place-items: center;
+  padding: 1rem;
+  backdrop-filter: blur(4px);
+}
+
+.modal-sheet {
+  width: min(1100px, 100%);
+  max-height: 92vh;
+  overflow: auto;
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.04), transparent 40%),
+    #18263c;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+}
+
+.challan-modal .modal-toolbar {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  align-items: start;
+  padding: 1rem 1.2rem;
+  border-bottom: 1px solid var(--line);
+  position: sticky;
+  top: 0;
+  background: rgba(24, 38, 60, 0.96);
+  z-index: 2;
+}
+
+.challan-modal .modal-toolbar h3 {
+  margin: 0 0 0.2rem;
+}
+
+.challan-modal .modal-body {
+  padding: 1rem 1.2rem 1.3rem;
+}
+
+.toast-banner {
+  position: fixed;
+  right: 1.1rem;
+  bottom: 1.1rem;
+  z-index: 90;
+  background: linear-gradient(135deg, #2f6fed, #4a5a6a);
+  color: white;
+  padding: 0.7rem 1rem;
+  border-radius: 12px;
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.35);
+  animation: pageIn 200ms ease;
+}
+
+.purpose-totals {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 0.85rem 1rem;
+  background: rgba(8, 14, 24, 0.28);
+}
+
+.purpose-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 0.55rem;
+}
+
+.purpose-chip {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.55rem 0.7rem;
+  border-radius: 10px;
+  background: rgba(61, 123, 253, 0.12);
+  border: 1px solid rgba(140, 170, 220, 0.22);
+}
+
+.truck-anim-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  background: rgba(8, 14, 24, 0.82);
+  display: grid;
+  place-items: center;
+}
+
+.truck-anim-stage {
+  width: min(560px, 92vw);
+  height: 220px;
+  position: relative;
+  overflow: hidden;
+  border-radius: 16px;
+  border: 1px solid rgba(160, 175, 195, 0.25);
+  background:
+    linear-gradient(180deg, #1b3358 0%, #13243c 55%, #0f1a2a 100%);
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.4);
+}
+
+.truck-road {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 48px;
+  height: 28px;
+  background: #2a3340;
+  border-top: 2px solid #6b7785;
+  border-bottom: 2px solid #6b7785;
+}
+
+.truck-road-line {
+  position: absolute;
+  top: 50%;
+  left: 0;
+  width: 200%;
+  height: 3px;
+  margin-top: -1.5px;
+  background: repeating-linear-gradient(
+    90deg,
+    #f4f1ff 0 28px,
+    transparent 28px 52px
+  );
+  animation: roadMove 0.55s linear infinite;
+}
+
+.truck-runner {
+  position: absolute;
+  bottom: 42px;
+  left: -40%;
+  width: 210px;
+  animation: truckDrive 2.6s cubic-bezier(0.2, 0.7, 0.2, 1) forwards;
+}
+
+.truck-svg {
+  width: 210px;
+  height: auto;
+  filter: drop-shadow(0 8px 10px rgba(0, 0, 0, 0.35));
+}
+
+.truck-caption {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 12px;
+  text-align: center;
+  margin: 0;
+  color: #d7e6ff;
+  letter-spacing: 0.04em;
+  font-weight: 650;
+}
+
+@keyframes truckDrive {
+  0% {
+    transform: translateX(0) scale(0.96);
+    opacity: 0;
+  }
+  12% {
+    opacity: 1;
+  }
+  100% {
+    transform: translateX(160%) scale(1);
+    opacity: 1;
+  }
+}
+
+@keyframes roadMove {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-52px);
+  }
 }
 
 .print-only {
