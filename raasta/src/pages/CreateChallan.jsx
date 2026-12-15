@@ -343,8 +343,8 @@ export default function CreateChallan() {
                 <td>
                   <input type="number" value={item.rate} onChange={(e) => updateItem(index, 'rate', e.target.value)} />
                 </td>
-                <td>{money(item.total_amount)}</td>
-                <td className="muted">{money(item.payment_received)}</td>
+                <td className="money">{money(item.total_amount)}</td>
+                <td className="money muted">{money(item.payment_received)}</td>
                 {customFields.map((f) => (
                   <td key={f.id}>
                     <input
@@ -364,13 +364,13 @@ export default function CreateChallan() {
           <tfoot>
             <tr>
               <td colSpan={5}>Totals</td>
-              <td>{money(totals.sumPackages)}</td>
+              <td className="money">{money(totals.sumPackages)}</td>
               <td></td>
-              <td>{money(totals.sumWeight)}</td>
+              <td className="money">{money(totals.sumWeight)}</td>
               <td></td>
-              <td>{money(totals.sumTotal)}</td>
-              <td>{money(totals.sumReceived)}</td>
-              <td colSpan={customFields.length + 1} className="balance-hl">
+              <td className="money">{money(totals.sumTotal)}</td>
+              <td className="money">{money(totals.sumReceived)}</td>
+              <td colSpan={customFields.length + 1} className="balance-hl money">
                 Balance left: {money(totals.balanceLeft)}
               </td>
             </tr>

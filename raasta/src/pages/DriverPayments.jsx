@@ -284,7 +284,7 @@ export default function DriverPayments() {
                 <td>{r.payment_date}</td>
                 <td>{r.driver_name || r.driver_id}</td>
                 <td>{r.mode}</td>
-                <td>
+                <td className="money">
                   {r.mode === 'driver'
                     ? money(r.amount_collected)
                     : money(r.amount_given)}

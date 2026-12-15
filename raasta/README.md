@@ -3,7 +3,9 @@
 Offline-first desktop CRM for **SAI ASHOK TRANSPORT CO.**
 
 - **Stack:** Electron + React (Vite) + SQLite (`better-sqlite3`)
-- **Theme:** Blue / grey
+- **Theme:** Quiet light chrome; blue as accent only
+- **Type:** Noto Serif Display titles + Arimo tables; tabular money columns
+- **Branding:** Custom Raasta icon + splash (`build/`, `resources/branding/`)
 - **Offline:** All day-to-day data is local. Only Sunday email backup needs network.
 
 ## Quick start
@@ -22,7 +24,25 @@ npm install
 npm run dist
 ```
 
-Installers are written to `raasta/release/` (AppImage/deb on Linux, NSIS on Windows, DMG on macOS depending on host OS).
+Installers land in `raasta/release/` (AppImage/deb on Linux, NSIS on Windows, DMG on macOS depending on host OS).
+
+Icons are wired via electron-builder `directories.buildResources = build`:
+
+- `build/icon.png` — app / mac
+- `build/icon.ico` — Windows + NSIS installer/uninstaller/header
+- `build/icons/` — Linux icon set
+- `resources/branding/` — also copied into packaged `resources/branding/`
+- Startup splash: `electron/splash.html` + `electron/icon.png`
+
+### Rebuild notes
+
+1. `cd raasta && npm install` (rebuilds native `better-sqlite3` for Electron)
+2. Smoke: `npm run smoke`
+3. Dev: `npm run dev`
+4. Packaged folder: `npm run dist:dir` → run `release/<platform>-unpacked/Raasta`
+5. Installer: `npm run dist` → artifacts under `release/`
+
+After UI/branding changes, always `npm run dist` (or `dist:dir`) so the splash/icon ship inside the package — Vite `public/icon.png` alone is not enough for the Windows shell icon.
 
 ### Windows notes
 
@@ -56,7 +76,7 @@ npm run dist:dir
 - Stations, agents, drivers CRUD (ID proof upload)
 - Create challan: ask **once** for Weight×Rate vs Packages×Rate; Save opens editable popup with SAVE (truck animation) + PRINT
 - Edit/View/Print: newest-first list with Edit/Delete icons; confirm delete; editable popup
-- Premium 3D blue/grey challan menu; payment rows with Edit/Delete
+- Quiet chrome challan menu (soft elevation, blue accent); payment rows with Edit/Delete
 - View Driver: totals by purpose; print on load; payments newest first
 - Letterhead print preview; Print uses the same layout via a dedicated print frame
 - Payment Received → fills Payment Received column by station + date

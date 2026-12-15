@@ -132,7 +132,7 @@ export default function PaymentReceived() {
                 <td>{r.receipt_date}</td>
                 <td>{r.station_name || '—'}</td>
                 <td>{r.agent_name || '—'}</td>
-                <td>{money(r.amount)}</td>
+                <td className="money">{money(r.amount)}</td>
                 <td>
                   <div className="icon-row">
                     <IconButton

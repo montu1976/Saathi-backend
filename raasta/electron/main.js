@@ -5,6 +5,7 @@ const db = require('./db');
 const backup = require('./backup');
 
 let mainWindow;
+let splashWindow = null;
 let sundayTimer = null;
 
 function userDataPath() {
@@ -17,20 +18,78 @@ function uploadsDir() {
   return dir;
 }
 
+function appIconPath() {
+  const candidates = [
+    path.join(__dirname, 'icon.png'),
+    path.join(__dirname, '..', 'build', 'icon.png'),
+    path.join(process.resourcesPath || '', 'branding', 'icon.png'),
+  ];
+  return candidates.find((p) => p && fs.existsSync(p));
+}
+
+function createSplash() {
+  const icon = appIconPath();
+  splashWindow = new BrowserWindow({
+    width: 480,
+    height: 320,
+    frame: false,
+    resizable: false,
+    movable: true,
+    maximizable: false,
+    minimizable: false,
+    fullscreenable: false,
+    alwaysOnTop: true,
+    skipTaskbar: true,
+    show: true,
+    title: 'Raasta',
+    backgroundColor: '#f7f8fa',
+    ...(icon ? { icon } : {}),
+    webPreferences: {
+      contextIsolation: true,
+      nodeIntegration: false,
+      sandbox: true,
+    },
+  });
+  splashWindow.loadFile(path.join(__dirname, 'splash.html'));
+}
+
+function closeSplash() {
+  if (splashWindow && !splashWindow.isDestroyed()) {
+    splashWindow.close();
+  }
+  splashWindow = null;
+}
+
 function createWindow() {
+  const icon = appIconPath();
+  createSplash();
+
   mainWindow = new BrowserWindow({
     width: 1280,
     height: 840,
     minWidth: 1024,
     minHeight: 700,
     title: 'Raasta',
-    backgroundColor: '#1a1040',
+    backgroundColor: '#f7f8fa',
+    show: false,
+    ...(icon ? { icon } : {}),
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),
       contextIsolation: true,
       nodeIntegration: false,
       sandbox: false,
     },
+  });
+
+  const reveal = () => {
+    if (!mainWindow || mainWindow.isDestroyed()) return;
+    mainWindow.show();
+    closeSplash();
+  };
+
+  mainWindow.once('ready-to-show', () => {
+    // Keep splash visible briefly so branding registers on fast loads
+    setTimeout(reveal, 700);
   });
 
   const devUrl = process.env.VITE_DEV_SERVER_URL;

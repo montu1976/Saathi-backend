@@ -157,8 +157,8 @@ export default function Reports() {
                 <td>{r.truck_number}</td>
                 <td>{r.driver_name}</td>
                 <td>{r.agent_name}</td>
-                <td>{money(r.total_amount)}</td>
-                <td>{money(r.total_received)}</td>
+                <td className="money">{money(r.total_amount)}</td>
+                <td className="money">{money(r.total_received)}</td>
               </tr>
             ))}
             {!rows.length && (

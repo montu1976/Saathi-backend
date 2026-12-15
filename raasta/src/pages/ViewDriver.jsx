@@ -80,8 +80,12 @@ export default function ViewDriver() {
               <div className="muted">Phone: {statement.driver.phone}</div>
             </div>
             <div>
-              <div>Monthly salary: ₹ {money(statement.totals.monthlySalary)}</div>
-              <div>Balance salary left: ₹ {money(statement.totals.balanceSalaryLeft)}</div>
+              <div>
+                Monthly salary: ₹ <span className="money">{money(statement.totals.monthlySalary)}</span>
+              </div>
+              <div>
+                Balance salary left: ₹ <span className="money">{money(statement.totals.balanceSalaryLeft)}</span>
+              </div>
             </div>
           </div>
 
@@ -91,7 +95,7 @@ export default function ViewDriver() {
               {purposeEntries.map(([name, value]) => (
                 <div key={name} className="purpose-chip">
                   <span>{name}</span>
-                  <strong>₹ {money(value)}</strong>
+                  <strong className="money">₹ {money(value)}</strong>
                 </div>
               ))}
               {!purposeEntries.length && <div className="muted">No purpose totals this month.</div>}
@@ -117,15 +121,17 @@ export default function ViewDriver() {
                     <td>{p.payment_date}</td>
                     <td>{p.mode}</td>
                     <td>{p.stop_name || '—'}</td>
-                    <td>{p.mode === 'driver' ? money(p.amount_collected) : '—'}</td>
-                    <td>
+                    <td className="money">{p.mode === 'driver' ? money(p.amount_collected) : '—'}</td>
+                    <td className="money">
                       {p.mode === 'driver'
                         ? `${money(p.retain1_amount)} (${p.retain1_purpose || '—'}) / ${money(p.retain2_amount)} (${
                             p.retain2_purpose || '—'
                           })`
                         : '—'}
                     </td>
-                    <td>{p.mode === 'driver' ? money(p.amount_to_company) : money(p.amount_given)}</td>
+                    <td className="money">
+                      {p.mode === 'driver' ? money(p.amount_to_company) : money(p.amount_given)}
+                    </td>
                     <td>{p.mode === 'company' ? p.purpose : '—'}</td>
                   </tr>
                 ))}
@@ -140,13 +146,24 @@ export default function ViewDriver() {
             </table>
           </div>
           <div className="grid-2">
-            <div>Money collected: ₹ {money(statement.totals.moneyCollected)}</div>
-            <div>Amount retained: ₹ {money(statement.totals.amountRetained)}</div>
-            <div>Owed / net: ₹ {money(statement.totals.owed)}</div>
-            <div>Received as salary: ₹ {money(statement.totals.receivedAsSalary)}</div>
-            <div>Received as other purposes: ₹ {money(statement.totals.receivedAsOther)}</div>
+            <div>
+              Money collected: ₹ <span className="money">{money(statement.totals.moneyCollected)}</span>
+            </div>
+            <div>
+              Amount retained: ₹ <span className="money">{money(statement.totals.amountRetained)}</span>
+            </div>
+            <div>
+              Owed / net: ₹ <span className="money">{money(statement.totals.owed)}</span>
+            </div>
+            <div>
+              Received as salary: ₹ <span className="money">{money(statement.totals.receivedAsSalary)}</span>
+            </div>
+            <div>
+              Received as other purposes: ₹{' '}
+              <span className="money">{money(statement.totals.receivedAsOther)}</span>
+            </div>
             <div className="balance-hl" style={{ padding: '0.4rem 0.6rem', borderRadius: 8 }}>
-              Balance salary left: ₹ {money(statement.totals.balanceSalaryLeft)}
+              Balance salary left: ₹ <span className="money">{money(statement.totals.balanceSalaryLeft)}</span>
             </div>
           </div>
         </div>

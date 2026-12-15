@@ -25,11 +25,11 @@ export default function DriverPrintSheet({ statement }) {
         </div>
         <div>
           <span>Monthly salary</span>
-          <strong>₹ {money(statement.totals?.monthlySalary)}</strong>
+          <strong className="money">₹ {money(statement.totals?.monthlySalary)}</strong>
         </div>
         <div>
           <span>Balance salary left</span>
-          <strong>₹ {money(statement.totals?.balanceSalaryLeft)}</strong>
+          <strong className="money">₹ {money(statement.totals?.balanceSalaryLeft)}</strong>
         </div>
       </div>
 
@@ -45,7 +45,7 @@ export default function DriverPrintSheet({ statement }) {
           {purposeEntries.map(([name, value]) => (
             <tr key={name}>
               <td>{name}</td>
-              <td>₹ {money(value)}</td>
+              <td className="money">₹ {money(value)}</td>
             </tr>
           ))}
           {!purposeEntries.length && (
@@ -75,15 +75,17 @@ export default function DriverPrintSheet({ statement }) {
               <td>{p.payment_date}</td>
               <td>{p.mode}</td>
               <td>{p.stop_name || '—'}</td>
-              <td>{p.mode === 'driver' ? money(p.amount_collected) : '—'}</td>
-              <td>
+              <td className="money">{p.mode === 'driver' ? money(p.amount_collected) : '—'}</td>
+              <td className="money">
                 {p.mode === 'driver'
                   ? `${money(p.retain1_amount)} (${p.retain1_purpose || '—'}) / ${money(p.retain2_amount)} (${
                       p.retain2_purpose || '—'
                     })`
                   : '—'}
               </td>
-              <td>{p.mode === 'driver' ? money(p.amount_to_company) : money(p.amount_given)}</td>
+              <td className="money">
+                {p.mode === 'driver' ? money(p.amount_to_company) : money(p.amount_given)}
+              </td>
               <td>{p.mode === 'company' ? p.purpose : '—'}</td>
             </tr>
           ))}
@@ -98,27 +100,27 @@ export default function DriverPrintSheet({ statement }) {
       <div className="invoice-meta" style={{ marginTop: '0.9rem' }}>
         <div>
           <span>Money collected</span>
-          <strong>₹ {money(statement.totals?.moneyCollected)}</strong>
+          <strong className="money">₹ {money(statement.totals?.moneyCollected)}</strong>
         </div>
         <div>
           <span>Amount retained</span>
-          <strong>₹ {money(statement.totals?.amountRetained)}</strong>
+          <strong className="money">₹ {money(statement.totals?.amountRetained)}</strong>
         </div>
         <div>
           <span>Owed / net</span>
-          <strong>₹ {money(statement.totals?.owed)}</strong>
+          <strong className="money">₹ {money(statement.totals?.owed)}</strong>
         </div>
         <div>
           <span>Received as salary</span>
-          <strong>₹ {money(statement.totals?.receivedAsSalary)}</strong>
+          <strong className="money">₹ {money(statement.totals?.receivedAsSalary)}</strong>
         </div>
         <div>
           <span>Received as other</span>
-          <strong>₹ {money(statement.totals?.receivedAsOther)}</strong>
+          <strong className="money">₹ {money(statement.totals?.receivedAsOther)}</strong>
         </div>
         <div>
           <span>Balance salary left</span>
-          <strong>₹ {money(statement.totals?.balanceSalaryLeft)}</strong>
+          <strong className="money">₹ {money(statement.totals?.balanceSalaryLeft)}</strong>
         </div>
       </div>
     </div>

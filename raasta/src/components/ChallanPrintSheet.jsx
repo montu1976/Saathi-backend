@@ -66,8 +66,8 @@ export default function ChallanPrintSheet({ challan }) {
               <td>{item.contents || ''}</td>
               <td>{item.weight || ''}</td>
               <td>{item.rate || ''}</td>
-              <td>{money(item.total_amount)}</td>
-              <td>{money(item.payment_received)}</td>
+              <td className="money">{money(item.total_amount)}</td>
+              <td className="money">{money(item.payment_received)}</td>
             </tr>
           ))}
           {!items.length && (
