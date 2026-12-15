@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Raasta</title>
+    <style>
+      html,
+      body {
+        margin: 0;
+        height: 100%;
+        overflow: hidden;
+        background: #f7f8fa;
+        font-family: Georgia, 'Times New Roman', serif;
+        color: #1a2b44;
+        user-select: none;
+        -webkit-app-region: drag;
+      }
+      .wrap {
+        height: 100%;
+        display: grid;
+        place-items: center;
+        background:
+          linear-gradient(180deg, #ffffff 0%, #f7f8fa 60%, #eef1f5 100%);
+      }
+      .card {
+        text-align: center;
+        padding: 1.5rem 2rem 2rem;
+      }
+      img.badge {
+        width: 96px;
+        height: 96px;
+        display: block;
+        margin: 0 auto 1rem;
+      }
+      h1 {
+        margin: 0;
+        font-size: 2rem;
+        font-weight: 700;
+        letter-spacing: 0.01em;
+      }
+      p {
+        margin: 0.55rem 0 0;
+        font-family: 'Segoe UI', sans-serif;
+        font-size: 0.92rem;
+        color: #66768a;
+      }
+      .bar {
+        width: 160px;
+        height: 3px;
+        margin: 1.4rem auto 0;
+        border-radius: 999px;
+        background: rgba(47, 111, 237, 0.15);
+        overflow: hidden;
+      }
+      .bar > span {
+        display: block;
+        height: 100%;
+        width: 40%;
+        border-radius: inherit;
+        background: #2f6fed;
+        animation: slide 1.1s ease-in-out infinite;
+      }
+      @keyframes slide {
+        0% {
+          transform: translateX(-120%);
+        }
+        100% {
+          transform: translateX(280%);
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <div class="card">
+        <img class="badge" src="./icon.png" alt="Raasta" />
+        <h1>Raasta</h1>
+        <p>SAI ASHOK TRANSPORT CO.</p>
+        <div class="bar" aria-hidden="true"><span></span></div>
+      </div>
+    </div>
+  </body>
+</html>
