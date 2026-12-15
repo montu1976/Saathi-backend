@@ -59,7 +59,7 @@ export default function TruckSaveAnimation({ open, onDone, durationMs = 5000 }) 
         <div className="truck-haze" />
         <div className="truck-runner" aria-hidden="true">
           <span className="truck-shadow" />
-          <img className="truck-photo" src={truckImg} alt="" draggable={false} />
+          <img className="truck-photo" src={truckImg} alt="SAI ASHOK truck rear" draggable={false} />
         </div>
         <p className="truck-caption">Saved — SAI ASHOK TRANSPORT</p>
       </div>

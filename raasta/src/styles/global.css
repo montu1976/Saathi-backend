@@ -958,30 +958,30 @@ table.sheet tfoot td {
   z-index: 2;
 }
 
-/* Wheel-contact point travels along asphalt toward vanishing point (~58%, 36%) */
+/* Rear-view truck stays on road centerline (vanishing point x ≈ 58%) */
 .truck-runner {
   position: absolute;
   z-index: 3;
-  width: 46%;
-  max-width: 360px;
-  left: 50.4%;
-  top: 94.4%;
-  transform: translate(-42%, -90%) scale(1);
-  transform-origin: 42% 90%;
+  width: 56%;
+  max-width: 420px;
+  left: 58%;
+  top: 94%;
+  transform: translate(-50%, -92%) scale(1);
+  transform-origin: 50% 92%;
   animation: truckAlongRoad 5s cubic-bezier(0.2, 0.55, 0.2, 1) forwards;
   will-change: left, top, transform, opacity;
 }
 
 .truck-shadow {
   position: absolute;
-  left: 12%;
-  right: 8%;
-  bottom: 2%;
-  height: 10%;
+  left: 18%;
+  right: 18%;
+  bottom: 1%;
+  height: 9%;
   border-radius: 50%;
-  background: rgba(0, 0, 0, 0.42);
+  background: rgba(0, 0, 0, 0.45);
   filter: blur(7px);
-  transform: scaleY(0.45);
+  transform: scaleY(0.4);
   pointer-events: none;
 }
 
@@ -992,7 +992,7 @@ table.sheet tfoot td {
   display: block;
   user-select: none;
   pointer-events: none;
-  filter: drop-shadow(0 6px 8px rgba(0, 0, 0, 0.28));
+  filter: drop-shadow(0 8px 10px rgba(0, 0, 0, 0.32));
 }
 
 .truck-caption {
@@ -1012,48 +1012,48 @@ table.sheet tfoot td {
 
 @keyframes truckAlongRoad {
   0% {
-    left: 50.4%;
-    top: 96%;
-    transform: translate(-42%, -90%) scale(1.02);
+    left: 58%;
+    top: 97%;
+    transform: translate(-50%, -92%) scale(1.12);
     opacity: 0;
   }
   6% {
     opacity: 1;
   }
   15% {
-    left: 52.4%;
-    top: 86.3%;
-    transform: translate(-42%, -90%) scale(0.86);
+    left: 58%;
+    top: 86%;
+    transform: translate(-50%, -92%) scale(0.92);
     opacity: 1;
   }
   35% {
-    left: 54.6%;
-    top: 75.3%;
-    transform: translate(-42%, -90%) scale(0.68);
+    left: 58%;
+    top: 74%;
+    transform: translate(-50%, -92%) scale(0.7);
     opacity: 1;
   }
   55% {
-    left: 56.2%;
-    top: 64.4%;
-    transform: translate(-42%, -90%) scale(0.49);
+    left: 58%;
+    top: 62%;
+    transform: translate(-50%, -92%) scale(0.48);
     opacity: 1;
   }
   75% {
-    left: 57.3%;
-    top: 53.5%;
-    transform: translate(-42%, -90%) scale(0.31);
+    left: 58%;
+    top: 51%;
+    transform: translate(-50%, -92%) scale(0.3);
     opacity: 1;
   }
   90% {
-    left: 57.9%;
-    top: 44.2%;
-    transform: translate(-42%, -90%) scale(0.15);
-    opacity: 0.45;
+    left: 58%;
+    top: 43%;
+    transform: translate(-50%, -92%) scale(0.16);
+    opacity: 0.4;
   }
   100% {
     left: 58%;
-    top: 39.5%;
-    transform: translate(-42%, -90%) scale(0.07);
+    top: 38%;
+    transform: translate(-50%, -92%) scale(0.08);
     opacity: 0;
   }
 }
