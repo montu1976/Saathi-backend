@@ -65,7 +65,6 @@ export default function App() {
     return undefined;
   }, []);
 
-  const companyHeader = boot.profile?.company_header || LETTERHEAD.company;
   const sideLinks = useMemo(() => (area === 'drivers' ? DRIVER_LINKS : CHALLAN_LINKS), [area]);
 
   if (boot.loading) {
@@ -158,7 +157,7 @@ export default function App() {
             <Route path="/challan/backup" element={<Backup />} />
             <Route path="/drivers/input" element={<DriversInput />} />
             <Route path="/drivers/payments" element={<DriverPayments />} />
-            <Route path="/drivers/view" element={<ViewDriver companyHeader={companyHeader} />} />
+            <Route path="/drivers/view" element={<ViewDriver />} />
             <Route path="*" element={<Navigate to="/challan/create" replace />} />
           </Routes>
         </main>

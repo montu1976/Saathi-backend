@@ -4,6 +4,7 @@ import { money } from '../lib/api';
 import PrintPreview from './PrintPreview';
 import ChallanPrintSheet from './ChallanPrintSheet';
 import TruckSaveAnimation from './TruckSaveAnimation';
+import IconButton, { DeleteIcon } from './IconButton';
 
 function withDerived(item, basis = 'weight') {
   const weight = Number(item.weight) || 0;
@@ -216,7 +217,7 @@ export default function ChallanEditorModal({
             </div>
 
             <div className="table-wrap table-scroll-x">
-              <table className="sheet wide-sheet">
+              <table className="sheet challan-entry wide-sheet">
                 <thead>
                   <tr>
                     <th>S.No</th>
@@ -233,7 +234,7 @@ export default function ChallanEditorModal({
                     {customFields.map((f) => (
                       <th key={f.id}>{f.name}</th>
                     ))}
-                    <th></th>
+                    <th className="col-actions" aria-label="Actions" />
                   </tr>
                 </thead>
                 <tbody>
@@ -274,10 +275,10 @@ export default function ChallanEditorModal({
                           />
                         </td>
                       ))}
-                      <td>
-                        <button type="button" className="btn danger" onClick={() => removeItem(index)}>
-                          Delete
-                        </button>
+                      <td className="col-actions">
+                        <IconButton title="Delete row" variant="danger" onClick={() => removeItem(index)}>
+                          <DeleteIcon />
+                        </IconButton>
                       </td>
                     </tr>
                   ))}

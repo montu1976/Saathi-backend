@@ -3,6 +3,7 @@ import { api, todayISO, money } from '../lib/api';
 import Message from '../components/Message';
 import ChallanEditorModal from '../components/ChallanEditorModal';
 import Toast from '../components/Toast';
+import IconButton, { DeleteIcon } from '../components/IconButton';
 
 function blankItem(date, customFields, agentName = '') {
   const custom = {};
@@ -290,7 +291,7 @@ export default function CreateChallan() {
       </div>
 
       <div className="table-wrap">
-        <table className="sheet">
+        <table className="sheet challan-entry">
           <thead>
             <tr>
               <th>S.No</th>
@@ -307,7 +308,7 @@ export default function CreateChallan() {
               {customFields.map((f) => (
                 <th key={f.id}>{f.name}</th>
               ))}
-              <th className="no-print"></th>
+              <th className="no-print col-actions" aria-label="Actions" />
             </tr>
           </thead>
           <tbody>
@@ -352,10 +353,10 @@ export default function CreateChallan() {
                     />
                   </td>
                 ))}
-                <td className="no-print">
-                  <button className="btn danger" type="button" onClick={() => removeItem(index)}>
-                    Delete
-                  </button>
+                <td className="no-print col-actions">
+                  <IconButton title="Delete row" variant="danger" onClick={() => removeItem(index)}>
+                    <DeleteIcon />
+                  </IconButton>
                 </td>
               </tr>
             ))}

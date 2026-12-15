@@ -2,8 +2,10 @@ import { useEffect, useMemo, useState } from 'react';
 import { api, todayISO } from '../lib/api';
 import Message from '../components/Message';
 import ChallanEditorModal from '../components/ChallanEditorModal';
-import IconButton, { EditIcon, DeleteIcon } from '../components/IconButton';
+import IconButton, { EditIcon, DeleteIcon, PrintIcon } from '../components/IconButton';
 import Toast from '../components/Toast';
+import PrintPreview from '../components/PrintPreview';
+import ChallanPrintSheet from '../components/ChallanPrintSheet';
 import { MONTH_NAMES } from '../lib/letterhead';
 
 export default function EditChallan() {
@@ -28,6 +30,8 @@ export default function EditChallan() {
   const [toast, setToast] = useState('');
   const [editorOpen, setEditorOpen] = useState(false);
   const [editorDraft, setEditorDraft] = useState(null);
+  const [previewOpen, setPreviewOpen] = useState(false);
+  const [previewChallan, setPreviewChallan] = useState(null);
 
   async function refreshMonthList() {
     if (!monthYear || !monthNum) {
@@ -105,6 +109,17 @@ export default function EditChallan() {
     setEditorOpen(true);
   }
 
+  async function printFromList(row) {
+    setErr('');
+    try {
+      const full = await api.getChallan(row.id);
+      setPreviewChallan(full);
+      setPreviewOpen(true);
+    } catch (error) {
+      setErr(error.message);
+    }
+  }
+
   async function persistFromModal(payload) {
     const saved = await api.saveChallan(payload);
     setMsg(`Saved ${saved.filename}`);
@@ -131,11 +146,42 @@ export default function EditChallan() {
 
   return (
     <div className="panel stack page-enter">
-      <h2>Edit / View / Print Challan</h2>
+      <h2>Edit / View / Print</h2>
 
       <div className="toolbar no-print lookup-bar">
         <div className="field">
-          <label>Station (From)</label>
+          <label>Year</label>
+          <select value={monthYear} onChange={(e) => setMonthYear(e.target.value)}>
+            {years.map((y) => (
+              <option key={y} value={y}>
+                {y}
+              </option>
+            ))}
+          </select>
+        </div>
+        <div className="field" style={{ minWidth: 220 }}>
+          <label>Month</label>
+          <div className="month-grid">
+            {MONTH_NAMES.map((name, idx) => {
+              const value = String(idx + 1).padStart(2, '0');
+              return (
+                <button
+                  key={name}
+                  type="button"
+                  className={`btn month-btn ${monthNum === value ? '' : 'secondary'}`}
+                  onClick={() => setMonthNum(value)}
+                >
+                  {name.slice(0, 3)}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      </div>
+
+      <div className="toolbar no-print">
+        <div className="field">
+          <label>Station</label>
           <select value={station} onChange={(e) => setStation(e.target.value)}>
             <option value="">Select</option>
             {stations.map((s) => (
@@ -147,35 +193,10 @@ export default function EditChallan() {
           <label>Date</label>
           <input type="date" value={date} onChange={(e) => setDate(e.target.value)} />
         </div>
-        <span className="or-sep">OR</span>
-        <div className="field month-picker">
-          <label>Month</label>
-          <select value={monthYear} onChange={(e) => setMonthYear(e.target.value)}>
-            {years.map((y) => (
-              <option key={y} value={y}>
-                {y}
-              </option>
-            ))}
-          </select>
-          <div className="month-grid">
-            {MONTH_NAMES.map((name, index) => {
-              const value = String(index + 1).padStart(2, '0');
-              return (
-                <button
-                  key={name}
-                  type="button"
-                  className={`btn month-btn ${monthNum === value ? 'active' : ''}`}
-                  onClick={() => setMonthNum(value)}
-                >
-                  {name.slice(0, 3)}
-                </button>
-              );
-            })}
-          </div>
-        </div>
-        <button className="btn" type="button" onClick={lookupByStationDate}>
+        <button className="btn secondary" type="button" onClick={lookupByStationDate}>
           Open by station + date
         </button>
+        <span className="or-sep">OR</span>
       </div>
 
       <div className="toolbar no-print">
@@ -211,7 +232,7 @@ export default function EditChallan() {
               <th>Truck</th>
               <th>Driver</th>
               <th>Agent</th>
-              <th style={{ width: 100 }}>Actions</th>
+              <th style={{ width: 128 }}>Actions</th>
             </tr>
           </thead>
           <tbody>
@@ -228,6 +249,9 @@ export default function EditChallan() {
                   <div className="icon-row">
                     <IconButton title="Edit" onClick={() => openFromList(row)}>
                       <EditIcon />
+                    </IconButton>
+                    <IconButton title="Print" onClick={() => printFromList(row)}>
+                      <PrintIcon />
                     </IconButton>
                     <IconButton title="Delete" variant="danger" onClick={() => deleteRow(row)}>
                       <DeleteIcon />
@@ -257,6 +281,18 @@ export default function EditChallan() {
         onSave={persistFromModal}
         onAfterSave={(notice) => setToast(notice)}
       />
+
+      <PrintPreview
+        open={previewOpen}
+        title="Challan print preview"
+        onClose={() => {
+          setPreviewOpen(false);
+          setPreviewChallan(null);
+        }}
+      >
+        <ChallanPrintSheet challan={previewChallan} />
+      </PrintPreview>
+
       <Toast message={toast} onClose={() => setToast('')} ms={1800} />
     </div>
   );

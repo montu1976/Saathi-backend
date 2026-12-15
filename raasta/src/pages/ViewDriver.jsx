@@ -1,20 +1,23 @@
 import { useEffect, useState } from 'react';
 import { api, money, monthISO } from '../lib/api';
 import Message from '../components/Message';
-import { LETTERHEAD } from '../lib/letterhead';
+import PrintPreview from '../components/PrintPreview';
+import DriverPrintSheet from '../components/DriverPrintSheet';
+import LetterheadBlock from '../components/LetterheadBlock';
 
-export default function ViewDriver({ companyHeader }) {
+export default function ViewDriver() {
   const [drivers, setDrivers] = useState([]);
   const [driverId, setDriverId] = useState('');
   const [month, setMonth] = useState(monthISO());
   const [statement, setStatement] = useState(null);
   const [err, setErr] = useState('');
+  const [previewOpen, setPreviewOpen] = useState(false);
 
   useEffect(() => {
     api.listDrivers().then(setDrivers).catch((e) => setErr(e.message));
   }, []);
 
-  async function load() {
+  async function load({ openPrint = true } = {}) {
     setErr('');
     if (!driverId) {
       setErr('Select a driver.');
@@ -23,15 +26,10 @@ export default function ViewDriver({ companyHeader }) {
     try {
       const data = await api.driverStatement(Number(driverId), month);
       setStatement(data);
-      // Print once details load
-      setTimeout(() => window.print(), 250);
+      if (openPrint) setPreviewOpen(true);
     } catch (error) {
       setErr(error.message);
     }
-  }
-
-  function printPage() {
-    window.print();
   }
 
   const purposeEntries = Object.entries(statement?.totals?.byPurpose || {});
@@ -55,19 +53,24 @@ export default function ViewDriver({ companyHeader }) {
           <label>Month</label>
           <input type="month" value={month} onChange={(e) => setMonth(e.target.value)} />
         </div>
-        <button className="btn" type="button" onClick={load}>
+        <button className="btn" type="button" onClick={() => load({ openPrint: true })}>
           Load &amp; print
         </button>
-        <button className="btn secondary" type="button" onClick={printPage} disabled={!statement}>
-          Print again
+        <button
+          className="btn secondary"
+          type="button"
+          onClick={() => setPreviewOpen(true)}
+          disabled={!statement}
+        >
+          Print preview
         </button>
       </div>
       <Message type="error">{err}</Message>
       {statement && (
         <div className="stack">
-          <div className="print-header">
-            <h3 style={{ margin: 0 }}>{companyHeader || LETTERHEAD.company}</h3>
-            <p className="muted" style={{ margin: '0.25rem 0 0' }}>
+          <div className="print-header invoice-sheet" style={{ padding: '0.85rem 1rem' }}>
+            <LetterheadBlock />
+            <p className="muted" style={{ margin: '0.35rem 0 0', textAlign: 'center' }}>
               Driver monthly statement — {statement.month}
             </p>
           </div>
@@ -117,7 +120,9 @@ export default function ViewDriver({ companyHeader }) {
                     <td>{p.mode === 'driver' ? money(p.amount_collected) : '—'}</td>
                     <td>
                       {p.mode === 'driver'
-                        ? `${money(p.retain1_amount)} (${p.retain1_purpose || '—'}) / ${money(p.retain2_amount)} (${p.retain2_purpose || '—'})`
+                        ? `${money(p.retain1_amount)} (${p.retain1_purpose || '—'}) / ${money(p.retain2_amount)} (${
+                            p.retain2_purpose || '—'
+                          })`
                         : '—'}
                     </td>
                     <td>{p.mode === 'driver' ? money(p.amount_to_company) : money(p.amount_given)}</td>
@@ -146,6 +151,10 @@ export default function ViewDriver({ companyHeader }) {
           </div>
         </div>
       )}
+
+      <PrintPreview open={previewOpen} title="Driver statement print preview" onClose={() => setPreviewOpen(false)}>
+        <DriverPrintSheet statement={statement} />
+      </PrintPreview>
     </div>
   );
 }

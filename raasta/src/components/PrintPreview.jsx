@@ -85,7 +85,7 @@ export default function PrintPreview({ open, title = 'Print preview', onClose, c
           <strong>{title}</strong>
           <div className="row-actions">
             <button type="button" className="btn" onClick={handlePrint}>
-              Print
+              Confirm print
             </button>
             <button type="button" className="btn secondary" onClick={onClose}>
               Close
